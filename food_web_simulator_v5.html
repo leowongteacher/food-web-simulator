@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>草原生態管理員</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Microsoft JhengHei","PingFang HK",sans-serif;color:#223;min-height:100vh}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(#6ec3f4,#c8ecff 52%,#eaf8c9)}
+.sun{position:absolute;top:3%;right:7%;font-size:96px;animation:spin 50s linear infinite;filter:drop-shadow(0 0 25px #ffe082)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cloud{position:absolute;font-size:84px;opacity:.92;animation:drift 70s linear infinite}
+@keyframes drift{from{transform:translateX(-25vw)}to{transform:translateX(125vw)}}
+.hills{position:absolute;bottom:0;left:0;width:100%;height:46%}
+.walker{position:absolute;width:86px;animation:cross 34s linear infinite}
+.walker svg{width:86px;height:96px;animation:hop .8s ease-in-out infinite}
+.walker.fly svg{animation:flap 1.2s ease-in-out infinite}
+@keyframes cross{from{left:-12vw}to{left:108vw}}
+@keyframes hop{50%{transform:translateY(-16px)}}@keyframes flap{50%{transform:translateY(-8px) rotate(-4deg)}}
+.tuft{position:absolute;bottom:0;font-size:34px;transform-origin:50% 100%;animation:sway 3s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(7deg)}}
+header{background:#2e7d32ee;color:#fff;padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 2px 6px #0004;position:sticky;top:0;z-index:5}
+#stages span{display:inline-block;padding:4px 10px;margin:2px;border-radius:14px;background:#ffffff30;font-size:13px;cursor:pointer}
+#stages span.on{background:#ffeb3b;color:#333;font-weight:bold}
+main{max-width:1120px;margin:auto;padding:12px}
+.card{background:#fffffff2;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 4px 12px #0003}
+.hide{display:none!important}
+button{font-size:15px;padding:8px 14px;border:0;border-radius:12px;background:#43a047;color:#fff;cursor:pointer;margin:3px;box-shadow:0 3px 0 #2e7d32;font-weight:bold}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #2e7d32}button:disabled{opacity:.4}
+button.big{font-size:19px;padding:11px 24px;background:#fb8c00;box-shadow:0 3px 0 #e65100}button.gr{background:#78909c;box-shadow:0 3px 0 #546e7a}button.pu{background:#7e57c2;box-shadow:0 3px 0 #512da8}
+input,textarea{font-family:inherit;font-size:16px;padding:8px;width:100%;margin:5px 0;border-radius:10px;border:2px solid #81c784}
+#hero{text-align:center;max-width:520px;margin:9vh auto 0;background:#ffffffd9;border:4px solid #fff}
+#hero h1{font-size:38px;margin:4px;animation:pop 2s ease-in-out infinite}@keyframes pop{50%{transform:scale(1.06)}}
+#hero input{font-size:22px;text-align:center}
+#map .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.mc{background:#f1f8e9;border:3px solid #81c784;border-radius:16px;padding:12px;text-align:center;cursor:pointer;transition:.15s}
+.mc:hover{transform:translateY(-4px) rotate(-1deg);background:#fff9c4}.mc .e{font-size:40px}
+#game{display:flex;flex-wrap:wrap;gap:12px}#left{flex:1.2;min-width:330px}#side{flex:1;min-width:330px}
+svg#web{width:100%;background:radial-gradient(circle at 50% 40%,#f6fde9,#d4edb0);border-radius:14px;border:3px solid #81c784;touch-action:none;user-select:none}
+.node{cursor:grab}.node text{font-weight:bold;pointer-events:none}
+.bob{animation:bob 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes bob{50%{transform:translateY(-5px)}}
+.flow{stroke-dasharray:9 7;animation:fl .55s linear infinite}@keyframes fl{to{stroke-dashoffset:-16}}
+.glow{fill:#fff59d;stroke:#ff9800;stroke-width:4;animation:gl .7s ease-in-out infinite alternate}@keyframes gl{from{opacity:.3}to{opacity:1}}
+.owl{display:flex;gap:10px;align-items:flex-start}.owlface{font-size:48px}
+.bubble{background:#fff8e1;border:3px solid #ffb300;border-radius:14px;padding:9px;font-size:14.5px;line-height:1.5;flex:1;min-height:76px}
+.chip{display:inline-block;margin:3px;padding:3px 10px;border-radius:14px;font-size:13.5px;background:#c8e6c9}.chip.d{background:#ffe0b2}
+.bar{height:14px;background:#ddd;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#fb8c00,#fdd835)}
+canvas{width:100%;background:#fff;border:2px solid #ccc;border-radius:10px}
+.exp{background:#fffde7;border-left:6px solid #fbc02d;padding:7px 11px;margin:6px 0;border-radius:8px;font-size:14px;line-height:1.6}
+.exp.good{background:#e8f5e9;border-color:#43a047}.exp.fatal{background:#ffebee;border-color:#e53935}.exp.basic{background:#fff8e1;border-color:#ffb300}.exp.dir{background:#e1f5fe;border-color:#039be5}
+.tag{display:inline-block;background:#e1bee7;border-radius:8px;padding:0 7px;font-size:12px;margin-left:4px}
+.lv{display:inline-block;border-radius:8px;padding:0 7px;color:#fff;font-size:12.5px;margin-right:4px}.lv1{background:#fb8c00}.lv2{background:#e53935}
+.star{font-size:32px}.conf{position:fixed;top:-30px;font-size:26px;animation:fall 3s linear forwards;z-index:9;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.ai{background:#e3f2fd;border:2px solid #64b5f6;border-radius:12px;padding:8px;margin-top:8px}.ai input{font-size:14px;margin:0}
+#chat{max-height:280px;overflow:auto;font-size:14px}.me{background:#bbdefb;border-radius:10px;padding:4px 8px;margin:4px 0;text-align:right}.bot{background:#fff;border-radius:10px;padding:5px 8px;margin:4px 0;line-height:1.6}
+.qc{border:2px solid #b39ddb;border-radius:12px;padding:9px;margin:8px 0;background:#faf7ff}
+.tabs button{background:#9e9e9e;box-shadow:0 3px 0 #757575}.tabs button.on{background:#7e57c2;box-shadow:0 3px 0 #512da8}
+table{width:100%;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #ddd;text-align:left}
+#certwrap img,#certwrap canvas{max-width:100%;border-radius:8px;box-shadow:0 3px 10px #0005;background:#fff}
+@media print{body *{visibility:hidden}#certwrap,#certwrap *{visibility:visible}#certwrap{position:absolute;left:0;top:0;width:100%}#bg{display:none}}
+</style></head><body>
+<div id="bg"><div class="sun">☀️</div><div class="cloud" style="top:6%">☁️</div><div class="cloud" style="top:16%;animation-delay:-30s;font-size:62px">☁️</div><div class="cloud" style="top:3%;animation-delay:-55s">☁️</div>
+<svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0,120 Q200,20 420,110 T820,90 T1200,110 V300 H0Z" fill="#a8d96a"/><path d="M0,190 Q250,100 520,180 T1200,170 V300 H0Z" fill="#7cb342"/><path d="M0,250 Q300,200 600,240 T1200,230 V300 H0Z" fill="#558b2f"/></svg>
+<div id="walkers"></div><div id="tufts"></div></div>
+<header><b>🌾 草原生態管理員</b><span id="stages"></span><span><span id="hud"></span> <button style="padding:2px 8px;font-size:14px" onclick="snd=!snd;this.textContent=snd?'🔊':'🔇'">🔊</button></span></header>
+<main>
+<section id="s0"><div id="hero" class="card"><h1>🐇 草原生態管理員 🐺</h1>
+<p style="font-size:17px">草原出事了!你是新任管理員,要建立食物網、拯救生態。完成挑戰可獲金、銀、銅獎證書 🏅</p>
+<input id="nick" placeholder="輸入你的暱稱 / 姓名" maxlength="12"><button class="big" onclick="startGame()">🌿 進入草原 ▶</button></div></section>
+<section id="map" class="card hide"><h2>🗺️ 關卡地圖(可任選關卡,不用按次序)</h2><div id="mapgrid" class="grid"></div></section>
+<section id="game" class="hide">
+<div id="left" class="card"><svg id="web" viewBox="0 0 560 490"><defs>
+<marker id="mg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2e7d32"/></marker>
+<marker id="mo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ef6c00"/></marker>
+<marker id="mx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9e9e9e"/></marker></defs>
+<g id="eg"></g><g id="ng"></g><line id="tmp" visibility="hidden" stroke="#ff6f00" stroke-width="4" stroke-dasharray="6 5" marker-end="url(#mo)"/></svg>
+<div style="font-size:13px;color:#555;margin-top:6px"><span id="leftmsg"></span><br><label><input type="checkbox" id="fullchk" style="width:auto;margin:0" onchange="showFull=this.checked;lastSig='';renderWeb()"> 顯示完整分解路徑(橙色虛線:所有生物的遺體 → 真菌)</label></div></div>
+<div id="side" class="card"></div></section>
+<section id="cert" class="card hide"><h2>🏅 證書與成績</h2><div id="final"></div><div id="certwrap"><canvas id="cc" width="1200" height="850"></canvas><img id="certimg" class="hide" alt="證書"></div><br>
+<button class="big" onclick="dlCert()">⬇ 下載證書 (PNG)</button><button onclick="prCert()">🖨 列印</button><div id="dlmsg" class="exp dir">💾 如果按下載沒有反應(部分學校電腦或預覽環境會阻止下載),請在上面的證書圖片上<b>按右鍵 →「另存圖片」</b>(手機長按圖片 → 儲存圖片)。</div>
+<h3>本機排行榜(前 5 名)</h3><table id="lb"></table><p style="font-size:13px;color:#666">方案 A:排行榜只存於這部電腦的瀏覽器。學生可把成績碼交給老師集中記錄。</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const AI_ENDPOINT='';
+const SCHOOL='浸信會呂明才中學 科學科';
+const mem={};const store={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
+const SP=[{k:'G',n:'草',c:'#43a047',u:30},{k:'R',n:'兔',c:'#c28e5c',u:10},{k:'L',n:'蝗蟲',c:'#9ccc3a',u:10},{k:'F',n:'蛙',c:'#00acc1',u:5},{k:'W',n:'狼',c:'#546e7a',u:2},{k:'E',n:'鷹',c:'#d84315',u:2},{k:'U',n:'真菌',c:'#8e24aa',u:10}];
+const N={};SP.forEach(s=>N[s.k]=s);
+const ALIAS={G:['草','grass'],R:['兔','rabbit'],L:['蝗','locust'],F:['蛙','frog'],W:['狼','wolf'],E:['鷹','eagle'],U:['真菌','fungi','菇']};
+const POS={E:[150,60],W:[430,60],F:[110,205],R:[330,205],L:[170,340],G:[360,395],U:[505,310]};
+const FOOD=['G>R','G>L','L>F','R>W','R>E','F>E'],DECO=['G','R','L','F','W','E'].map(x=>x+'>U');
+const REL={'G>R':'兔吃草:草是生產者,能量由草流向兔。','G>L':'蝗蟲啃食草葉,能量由草流向蝗蟲。','L>F':'蛙捕食蝗蟲,能量由蝗蟲流向蛙。','R>W':'狼捕食兔,能量由兔流向狼。','R>E':'鷹從高空捕捉兔,能量由兔流向鷹。','F>E':'鷹也吃蛙,所以鷹同時在兩條食物鏈上,這就形成「網」!'};
+const RIDDLE={'G>R':'有一種長耳朵的動物,只吃植物。','G>L':'有一種細小、會跳的昆蟲,最愛啃草葉。','L>F':'兩棲動物會伸出長舌頭,捕捉飛蟲。','R>W':'草原上的大型肉食動物,會追捕長耳朵的草食動物。','R>E':'天空中的猛禽會俯衝,捕捉地面上的草食動物。','F>E':'鷹的食物不止一種,池邊的兩棲動物也是牠的獵物。'};
+const GEN=['💡 箭頭代表「能量流向」:由被吃的生物指向吃牠的生物。','💡 能量最初來自陽光,被生產者(草)吸收,所以草會是很多箭頭的起點。','💡 先由吃草的生物開始想:誰直接吃草?然後再想誰吃牠們。'];
+const MISSIONS=[
+{t:'任務 1:狼消失了',d:'獵人捕殺了所有狼,兔子暴增!在 3 步內穩定草原,讓 7 種生物全部健康存活。',steps:3,w:1,set:{W:0,R:70},max:19,
+ dir:['原因鏈:沒有狼 → 兔沒有天敵而暴增 → 草被吃光 → 蝗蟲、蛙失去食物。','🧭 方向:兔太多,而狼是兔的天敵。想想:該用哪一種動物重新控制兔?注意「一次加多少」,太多狼也會令兔不夠吃。'],tip:'重新引入狼(捕食者)是關鍵,因為絕種的物種不會自己回來。頂層捕食者能控制草食動物數量;不過一次引入太多,兔會被吃得太少。'},
+{t:'任務 2:農藥事件',d:'農藥令所有青蛙死亡,蝗蟲暴增到 60!在 3 步內修復草原。',steps:3,w:1,set:{F:0,L:60},max:20,
+ dir:['原因鏈:蛙全死 → 蝗蟲沒有天敵而暴增 → 草被啃光 → 其他草食動物也受影響。','🧭 方向:誰是蝗蟲的天敵?看看食物網上指向蝗蟲的箭頭,再想想鷹吃不吃蝗蟲。'],tip:'蝗蟲的天敵是蛙,補充蛙最直接。鷹吃兔和蛙,但不吃蝗蟲。額外增加草(食物來源)也有幫助,因為草食動物有更多食物,不會把草吃光。'},
+{t:'任務 3:乾旱',d:'連月無雨,草生長大減,兔和蝗蟲卻偏多。在 4 步內讓全部生物度過 30 天。',steps:4,w:.3,set:{R:55,L:45},max:19,
+ dir:['原因鏈:乾旱 → 草長得慢 → 兔和蝗蟲吃草的速度超過草的生長 → 草不夠,所有生物都受影響。','🧭 方向有兩個:① 增加草的供應(補種草);② 減少吃草的動物(兔、蝗蟲)。試試哪個更有效,或兩個一齊做。'],tip:'乾旱令草的「承載量」下降。可以補種草增加食物,也可以減少草食動物(兔、蝗蟲)減輕壓力;生產者穩定,整個網才穩定。'}];
+const ACT_SCI={'G+':'補種草:草食動物(兔、蝗蟲)有更多食物,草被吃光的風險降低。','G-':'草減少,草食動物的食物變少。','R+':'兔增加:草被吃得更快,但狼和鷹有更多食物。','R-':'兔減少:草的壓力減輕,但狼和鷹的食物變少。','L+':'蝗蟲增加:草被吃得更多,但蛙有更多食物。','L-':'蝗蟲減少:草的壓力減輕,但蛙的食物變少。','F+':'蛙增加:蝗蟲被吃得更多,但鷹也有更多食物。','F-':'蛙減少:蝗蟲少了天敵,但鷹的食物變少。','W+':'狼增加:兔被捕食更多、草壓力減輕;但太多狼會令兔不夠、狼自己也會餓。','W-':'狼減少:兔少了天敵,數量會上升,草的壓力變大。','E+':'鷹增加:兔和蛙被捕食更多(鷹不吃蝗蟲)。','E-':'鷹減少:兔和蛙少了天敵。','U+':'真菌增加:分解更多遺體,養分回到土壤,草長得更好。','U-':'真菌減少:養分回到土壤的速度變慢,草長得較慢。'};
+const BASE={G:120,R:30,L:25,F:10,W:5,E:4,U:20};
+const PREY={R:['G'],L:['G'],F:['L'],W:['R'],E:['R','F'],G:[],U:[]},PRED={G:['R','L'],R:['W','E'],L:['F'],F:['E'],W:[],E:[],U:[]};
+const LOW={G:30,R:6,L:6,F:3,W:1,E:1,U:4},ENDG={G:15,R:4,L:4,F:2.5,W:2,E:2,U:3};
+const prog={build:{best:null,att:0},m:[0,1,2].map(()=>({best:null,att:0,list:[]})),quiz:{marks:{q1:0,q2:0,q3:0,q4:0}},sbRuns:[],badges:new Set()};
+let nick='',mode='',edges=[],wrongs=0,pen=[],buildDone=false,revealed=false,showFull=false,glow=[],drag=null,lastSig='',snd=true,ac;
+let cfg=null,st={},acts=[],steps=0,water=1,full=[],hist=[],running=false,finished=false,iv=null,lastCtx=null,sbTabName='lab',topic=[],usedAnswer=false,planCache={};
+function beep(f,d=.12,t='sine'){if(!snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*130))}
+function confetti(){for(let i=0;i<36;i++){const d=document.createElement('div');d.className='conf';d.textContent=['🎉','⭐','🌟','🌿','🐇'][i%5];d.style.left=Math.random()*100+'vw';d.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4500)}}
+const r0=x=>Math.round(x);
+// ---------- 生物圖
+function crit(k,d){const c=d?'#bdbdbd':N[k].c,S='stroke="#0003" stroke-width="2"',pk=d?'#e0e0e0':'#f8bbd0';
+const eyes=(dx,y,r)=>[-1,1].map(i=>d?`<path d="M${i*dx-4},${y-4}l8,8m0,-8l-8,8" stroke="#333" stroke-width="2.6" stroke-linecap="round"/>`:`<circle cx="${i*dx}" cy="${y}" r="${r}" fill="#fff" stroke="#333" stroke-width="1.5"/><circle cx="${i*dx+1.5}" cy="${y+1}" r="${r/2}" fill="#222"/>`).join('');
+const smile=(y,w)=>d?`<path d="M${-w},${y+4} Q0,${y-4} ${w},${y+4}" fill="none" stroke="#555" stroke-width="2"/>`:`<path d="M${-w},${y} Q0,${y+9} ${w},${y}" fill="none" stroke="#555" stroke-width="2"/>`;
+switch(k){
+case 'R':return `<ellipse cx="-14" cy="-30" rx="8" ry="19" fill="${c}" ${S}/><ellipse cx="14" cy="-30" rx="8" ry="19" fill="${c}" ${S}/><ellipse cx="-14" cy="-29" rx="3.5" ry="12" fill="${pk}"/><ellipse cx="14" cy="-29" rx="3.5" ry="12" fill="${pk}"/><circle r="30" fill="${c}" ${S}/>${eyes(11,-4,6)}<ellipse cx="0" cy="8" rx="4" ry="3" fill="${d?'#999':'#f06292'}"/>${smile(14,6)}`;
+case 'L':return `<path d="M-8,-18 Q-16,-38 -26,-40 M8,-18 Q16,-38 26,-40" stroke="#444" fill="none" stroke-width="2.5"/><path d="M-20,16 l-12,16 M20,16 l12,16" stroke="#444" stroke-width="3"/><ellipse rx="31" ry="25" fill="${c}" ${S}/><ellipse cx="0" cy="12" rx="22" ry="8" fill="${d?'#cfcfcf':'#dcedc8'}"/>${eyes(10,-5,6.5)}${smile(8,7)}`;
+case 'F':return `<ellipse cy="8" rx="35" ry="26" fill="${c}" ${S}/><circle cx="-16" cy="-16" r="12" fill="${c}" ${S}/><circle cx="16" cy="-16" r="12" fill="${c}" ${S}/>${eyes(16,-16,7)}<path d="M-20,12 Q0,30 20,12" fill="none" stroke="#444" stroke-width="2.5"/>`;
+case 'W':return `<polygon points="-27,-12 -24,-42 -6,-24" fill="${c}" ${S}/><polygon points="27,-12 24,-42 6,-24" fill="${c}" ${S}/><circle r="31" fill="${c}" ${S}/><ellipse cx="0" cy="12" rx="16" ry="12" fill="${d?'#e0e0e0':'#eceff1'}"/><ellipse cx="0" cy="6" rx="5.5" ry="4" fill="#333"/>${eyes(12,-6,6)}${d?'':'<path d="M-6,18 L-3,24 L0,18 L3,24 L6,18" fill="#fff" stroke="#555"/>'}`;
+case 'E':return `<path d="M-9,-28 l-5,-14 l9,7 l5,-14 l5,14 l9,-7 l-5,14z" fill="${c}" ${S}/><circle r="30" fill="${c}" ${S}/><ellipse cx="0" cy="16" rx="18" ry="13" fill="${d?'#e0e0e0':'#f5deb3'}"/>${eyes(12,-8,6.5)}${d?'':'<path d="M-21,-19 L-6,-13 M21,-19 L6,-13" stroke="#333" stroke-width="3"/>'}<polygon points="-8,1 8,1 0,17" fill="${d?'#9e9e9e':'#fbc02d'}" stroke="#0003"/>`;
+case 'U':return `<rect x="-14" y="2" width="28" height="34" rx="12" fill="${d?'#e0e0e0':'#fff3e0'}" ${S}/><path d="M-38,4 A38,34 0 0 1 38,4 Z" transform="translate(0,-8)" fill="${c}" ${S}/><circle cx="-17" cy="-22" r="5" fill="#fff"/><circle cx="9" cy="-30" r="4" fill="#fff"/><circle cx="23" cy="-14" r="3.5" fill="#fff"/><g transform="translate(0,12)">${eyes(7,0,4.5)}</g>`;
+default:return `<path d="M-32,22 L-24,-28 L-10,22Z M-12,22 L0,-38 L12,22Z M10,22 L24,-28 L32,22Z" fill="${c}" ${S}/><ellipse cy="14" rx="33" ry="21" fill="${d?'#cfcfcf':'#66bb6a'}" ${S}/>${eyes(10,10,5.5)}${smile(18,6)}`}}
+(function(){const w=[['R',28,-2,'bottom:9%'],['W',46,-14,'bottom:8%'],['F',36,-20,'bottom:7%'],['L',24,-9,'bottom:12%'],['E',30,-6,'top:14%',1],['R',40,-25,'bottom:6%']];
+$('walkers').innerHTML=w.map(a=>`<div class="walker ${a[4]?'fly':''}" style="${a[3]};animation-duration:${a[1]}s;animation-delay:${a[2]}s"><svg viewBox="-48 -52 96 108">${crit(a[0],false)}</svg></div>`).join('');
+$('tufts').innerHTML=Array.from({length:34},(_,i)=>`<div class="tuft" style="left:${i*3}vw;animation-delay:${-(i%7)*.4}s">${['🌿','🌾','🌼','🌱','🌷','🍄'][i%6]}</div>`).join('')})();
+// ---------- 導航
+const STG=['建網','任務1','任務2','任務3','沙盒測驗','證書'];
+function stages(a){$('stages').innerHTML='<span onclick="goStage(-1)">🗺 關卡</span>'+STG.map((x,i)=>`<span class="${i==a?'on':''}" onclick="goStage(${i})">${x}</span>`).join('')}
+function total(){return r0((prog.build.best||0)+prog.m.reduce((a,x)=>a+(x.best||0),0)+quizScore())}
+function hud(){$('hud').textContent='👤 '+nick+'  ⭐ '+total()+'/100'}
+function startGame(){nick=$('nick').value.trim();if(!nick){$('nick').style.borderColor='#e53935';$('nick').placeholder='請先輸入暱稱!';return}beep(660);$('s0').classList.add('hide');hud();goStage(-1)}
+function secs(g){['s0','map','game','cert'].forEach(x=>$(x).classList.add('hide'));if(g)$(g).classList.remove('hide')}
+function goStage(i){clearInterval(iv);running=false;glow=[];lastSig='';stages(i);hud();
+if(i<0){secs('map');drawMap()}else if(i===0){secs('game');buildMode()}else if(i<=3){secs('game');loadRun(i-1)}else if(i===4){secs('game');loadSandbox()}else{secs('cert');showCert()}window.scrollTo(0,0)}
+function drawMap(){const info=[['🕸️','建網','拖拉箭頭建立食物網',prog.build.best,20,prog.build.att],...MISSIONS.map((m,i)=>[['🐺','🐸','🌵'][i],m.t.replace(/任務 \d:/,''),'任務 '+(i+1),prog.m[i].best,20,prog.m[i].att]),['🔬','沙盒 + 測驗','做實驗、答問題',quizMarks()?quizScore():null,20,prog.sbRuns.length],['🏅','證書','總分 '+total()+'/100',null,0,0]];
+$('mapgrid').innerHTML=info.map((x,i)=>`<div class="mc" onclick="goStage(${i})"><div class="e">${x[0]}</div><b>${x[1]}</b><div style="font-size:13px">${x[2]}</div><div style="font-size:13px;margin-top:4px">${x[4]?(x[3]==null?'尚未挑戰':'最佳 <b>'+x[3]+'</b>/'+x[4]+(x[5]>1?'|試 '+x[5]+' 次':'')):''}</div></div>`).join('')}
+// ---------- 畫網
+function geo(a,b){const[x1,y1]=POS[a],[x2,y2]=POS[b],dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;return[x1+ux*46,y1+uy*46,x2-ux*52,y2-uy*52]}
+const alive=k=>st&&st[k]>=1;
+function renderWeb(){const sim=mode==='sim',list=sim?FOOD.concat(DECO):edges;
+const sig=mode+running+showFull+list.join()+(sim?SP.map(s=>alive(s.k)?1:0).join(''):'');
+if(sig!==lastSig){lastSig=sig;$('eg').innerHTML=list.map(e=>{const[a,b]=e.split('>'),dec=b==='U',dead=sim&&(!alive(a)||!alive(b)),fl=sim&&running&&!dead,col=dead?'#9e9e9e':dec?'#ef6c00':'#2e7d32';
+let g=geo(a,b);if(dec&&!showFull){const[x1,y1]=POS[a],[x2,y2]=POS[b],l=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/l,uy=(y2-y1)/l;g=[x1+ux*50,y1+uy*50,x1+ux*86,y1+uy*86]}
+return `<line x1="${g[0]}" y1="${g[1]}" x2="${g[2]}" y2="${g[3]}" stroke="${col}" stroke-width="${dec?3:4.5}" stroke-linecap="round" opacity="${dec&&showFull?.45:1}" ${dec&&!fl&&showFull?'stroke-dasharray="3 7"':''} class="${fl?'flow':''}" marker-end="url(#${dead?'mx':dec?'mo':'mg'})"/>`}).join('')}
+const canAdj=sim&&!running&&!finished;
+$('ng').innerHTML=SP.map(s=>{const k=s.k,[x,y]=POS[k],d=sim&&!alive(k);
+let h=`<g class="node" data-k="${k}" transform="translate(${x},${y})">${glow.includes(k)?'<circle r="50" class="glow"/>':''}<circle r="46" fill="#fff" fill-opacity=".001"/><g class="${!sim&&!d?'bob':''}">${crit(k,d)}</g>
+<text y="56" text-anchor="middle" font-size="15" fill="${d?'#888':'#1b5e20'}">${s.n}${k==='G'?'(生產者)':k==='U'?'(分解者)':''}</text>`;
+if(sim){h+=`<circle cx="32" cy="-32" r="15" fill="${d?'#9e9e9e':'#fff'}" stroke="${s.c}" stroke-width="3"/><text x="32" y="-27" text-anchor="middle" font-size="14" fill="${d?'#fff':'#333'}">${r0(st[k])}</text>`;
+if(canAdj)h+=`<g data-adj="${k}" data-d="-1" transform="translate(-20,74)" style="cursor:pointer"><circle r="13" fill="#e57373"/><text y="6" text-anchor="middle" font-size="20" fill="#fff">−</text></g><g data-adj="${k}" data-d="1" transform="translate(20,74)" style="cursor:pointer"><circle r="13" fill="#66bb6a"/><text y="6" text-anchor="middle" font-size="20" fill="#fff">+</text></g><text x="0" y="96" text-anchor="middle" font-size="11" fill="#777">每次 ±${s.u}</text>`}
+return h+'</g>'}).join('')}
+// ---------- 建網
+function buildMode(){mode='build';edges=[];wrongs=0;pen=[];buildDone=false;revealed=false;glow=[];lastSig='';prog.build.att++;
+$('leftmsg').textContent='👆 按住一個生物,拖到另一個生物上放開,畫出能量流向的箭頭(被吃者 → 食者)。';
+$('side').innerHTML=`<h3>① 建立食物網 <small>(第 ${prog.build.att} 次嘗試)</small></h3><div class="owl"><div class="owlface">🦉</div><div id="bubble" class="bubble">我是貓頭鷹博士!請由「被吃的生物」拖一條箭頭到「吃牠的生物」。<br>真菌是分解者:也請把一種生物拖到真菌,表示牠死後會被分解。</div></div>
+<p>試錯機會:<span id="lives"></span></p><p>已連 <b id="cnt">0</b>/6 條食物關係 <span id="dcnt"></span></p><div class="bar"><i id="pb" style="width:0"></i></div><div id="chips"></div>
+<p style="font-size:13px">扣分規則:<span class="lv lv1">−1 基本概念</span>方向反了、食性搞錯 <span class="lv lv2">−2 致命錯誤</span>草吃動物、真菌被吃、草食/肉食混淆</p><div id="done"></div>`;
+lives();renderWeb()}
+function lives(){$('lives').textContent='❤️'.repeat(Math.max(0,10-wrongs))+'🖤'.repeat(Math.min(10,wrongs))}
+function say(t){$('bubble').innerHTML=t}
+function chips(){const f=edges.filter(e=>FOOD.includes(e)).length,dc=edges.filter(e=>e.endsWith('>U')).length;
+$('cnt').textContent=f;$('dcnt').textContent=dc?'+ 分解者箭頭 '+dc+' 條':'(還需要 ≥1 條連到真菌)';$('pb').style.width=Math.min(100,(f+(dc?1:0))/7*100)+'%';
+$('chips').innerHTML=edges.map(e=>{const[a,b]=e.split('>');return `<span class="chip ${b==='U'?'d':''}">${N[a].n} ➜ ${N[b].n}</span>`}).join('')}
+const missing=()=>FOOD.filter(e=>!edges.includes(e));
+function classify(a,b){if(FOOD.includes(b+'>'+a))return{lv:1,t:'方向相反了!箭頭要由「被吃者」指向「食者」(能量流向)。'};
+if(a==='U')return{lv:2,t:'真菌是分解者,不是被吃的對象;能量方向是遺體 → 真菌。'};
+if(b==='G')return{lv:2,t:'草是生產者,不會吃其他生物,牠靠陽光製造養分。'};
+if(a==='G')return{lv:2,t:N[b].n+'是肉食性動物,不吃草(草食/肉食混淆)。'};
+return{lv:1,t:N[b].n+'並不是以'+N[a].n+'為食。'}}
+function attempt(a,b){const key=a+'>'+b;glow=[];
+if(edges.includes(key)){say('這條箭頭已經連過了 😉');renderWeb();return}
+if(FOOD.includes(key)){edges.push(key);beep(784);say('✅ 正確!'+REL[key]);after()}
+else if(b==='U'){edges.push(key);beep(700);say('✅ 分解者!'+N[a].n+'的遺體和排泄物會被真菌分解,養分回到土壤,讓草再生長。<br>其實<b>所有生物</b>死後都會被分解。為免畫面太亂,完成後系統會用短橙色箭咀代表,你可剔選「顯示完整分解路徑」查看。');after()}
+else{wrongs++;const c=classify(a,b);pen.push({lv:c.lv,t:N[a].n+'→'+N[b].n+':'+c.t});beep(180,.25,'square');lives();
+if(wrongs>=10){revealAll();return}
+let h;const m=missing()[0];
+if(wrongs<=3)h=GEN[wrongs-1];else if(wrongs<=6)h='🔎 線索:'+RIDDLE[m];else{const[p,q]=m.split('>');glow=[p,q];h='🔦 直接提示:試試由「'+N[p].n+'」拖到「'+N[q].n+'」(看閃動的兩個生物)。'}
+say(`<span class="lv lv${c.lv}">−${c.lv}</span>❌ ${c.t}<br>${h}<br><small>(試錯 ${wrongs}/10,提示會愈來愈直接)</small>`)}
+renderWeb()}
+function after(){glow=[];chips();renderWeb();if(missing().length==0&&edges.some(e=>e.endsWith('>U')))finishBuild();else if(missing().length==0)say('🎉 食物關係全部完成!最後一步:把一種生物拖到真菌(分解者)。')}
+function revealAll(){say('😅 已試了 10 次,讓我示範正確答案!留意每條箭頭的意思。');buildDone=true;revealed=true;glow=[];const ms=missing();
+ms.forEach((e,i)=>setTimeout(()=>{edges.push(e);beep(500+i*60);chips();renderWeb()},500*(i+1)));
+setTimeout(()=>{if(!edges.some(x=>x.endsWith('>U')))edges.push('W>U');chips();renderWeb();finishBuild()},500*(ms.length+1))}
+function buildScore(){const d=pen.reduce((a,p)=>a+p.lv,0);return revealed?Math.min(5,Math.max(0,20-d)):Math.max(0,20-d)}
+function finishBuild(){buildDone=true;DECO.forEach(e=>{if(!edges.includes(e))edges.push(e)});lastSig='';renderWeb();
+const sc=buildScore();prog.build.best=Math.max(prog.build.best||0,sc);if(!revealed&&pen.length==0)prog.badges.add('🧠 食物網大師(建網零失誤)');if(revealed)prog.badges.add('🔍 勇於試錯');hud();fanfare();if(sc>=18)confetti();
+say('🎉 食物網完成!本次建網得分:<b>'+sc+'</b>/20');
+$('done').innerHTML=`<div class="exp good"><b>得分明細:</b>20 ${pen.map(p=>'−'+p.lv).join(' ')}${revealed?'(看過答案,最高 5 分)':''} = <b>${sc}</b>${pen.length?'<br>'+pen.map(p=>`<span class="lv lv${p.lv}">−${p.lv}</span>${p.t}`).join('<br>'):'<br>零失誤!'}</div>
+<div class="exp good"><b>為何是「網」而不是「鏈」?</b><br>鷹同時吃兔和蛙、草同時養活兔和蝗蟲,多條食物鏈交叉成網。網越複雜,一種生物消失時,其他生物越有機會找到替代食物。<br><b>關於分解者:</b>所有生物死後都會被真菌分解,所以其實有 6 條橙色箭頭;為免太亂,畫面只用短箭咀表示。</div>
+<button onclick="buildMode()">🔁 重試建網(保留最佳分)</button><button class="big" onclick="goStage(1)">進入任務 1 ▶</button><button class="gr" onclick="goStage(-1)">🗺 關卡</button>`}
+// ---------- 模擬核心(確定性)
+const f3=(p,K)=>p*p/(p*p+K*K);
+function stepSim(s,w){const g=s.G/(s.G+40),eR=.36*s.R*g,eL=.37*s.L*g,fe=.44*s.F*f3(s.L,15),we=.44*s.W*f3(s.R,20),er=.11*s.E*f3(s.R,20),ef=.16*s.E*f3(s.F,8),o={...s};
+o.G=s.G+.34*w*s.G*(1-s.G/200)+.02*s.U-eR-eL;o.R=s.R+.5*eR-.08*s.R-we-er;o.L=s.L+.55*eL-.1*s.L-fe;
+o.F=s.F+.5*fe-.08*s.F-ef;o.W=s.W+.4*we-.08*s.W;o.E=s.E+.4*(er+ef)-.08*s.E;
+o.U=s.U+.05*(.08*(s.R+s.F+s.W+s.E)+.1*s.L)-.05*s.U+.001*s.G;
+for(const k in o){o[k]=Math.max(0,Math.min(300,o[k]));if(k!=='G'&&o[k]<1)o[k]=0;if(s[k]===0&&k!=='U'&&k!=='G')o[k]=0}return o}
+function applyActs(init,a){const s={...init};a.forEach(x=>{s[x.k]=Math.max(0,s[x.k]+x.d*N[x.k].u)});return s}
+function fullSim(init,a,w){let s=applyActs(init,a);const arr=[s];for(let i=0;i<30;i++){s=stepSim(s,w);arr.push(s)}return arr}
+const lvl=(f,k)=>f[k]<1?0:f[k]<ENDG[k]?1:2;
+const stat=(f,k)=>['絕種','瀕危','健康'][lvl(f,k)];
+const spts=f=>SP.reduce((t,s)=>t+lvl(f,s.k),0);
+const statusLine=f=>{const g=l=>SP.filter(s=>lvl(f,s.k)===l).map(s=>s.n).join('、')||'無';return `健康:${g(2)}|瀕危:${g(1)}|絕種:${g(0)}`};
+// 評估每一步:同一種生物的步驟按次序比較;其他生物的操作視為已完成(結果與操作次序無關)
+function evaluate(init,a,w){const fl=fullSim(init,a,w),f=fl[30],sp=spts(f),f0=fullSim(init,[],w)[30],base=spts(f0);
+const sub=idx=>fullSim(init,a.filter((_,i)=>idx.includes(i)),w)[30];
+const ops=a.map((x,i)=>{const all=a.map((_,j)=>j),others=all.filter(j=>a[j].k!==x.k),grp=all.filter(j=>a[j].k===x.k);
+const fb=sub(others.concat(grp.filter(j=>j<i))),fa=sub(others.concat(grp.filter(j=>j<=i))),delta=spts(fa)-spts(fb);
+const ch=SP.filter(s=>lvl(fa,s.k)!==lvl(fb,s.k)).map(s=>({k:s.k,from:stat(fb,s.k),to:stat(fa,s.k),up:lvl(fa,s.k)>lvl(fb,s.k)}));
+const nums=SP.map(s=>({k:s.k,b:fb[s.k],a:fa[s.k]})).filter(z=>Math.abs(z.a-z.b)>=Math.max(1.5,.15*Math.max(z.b,1)));
+const up=nums.filter(z=>z.a>z.b),dn=nums.filter(z=>z.a<z.b);
+let type=delta>0?'eff':delta<0?'harm':(up.length&&!dn.length)?'minor':'ineff';
+return{i,x,delta,type,ch,nums}});
+const inf=ops.filter(o=>o.type==='ineff').length,hm=ops.filter(o=>o.type==='harm').length,effN=ops.filter(o=>o.type==='eff').length,minN=ops.filter(o=>o.type==='minor').length;
+const base6=effN?6:minN?3:0,act=base6?Math.max(0,base6-inf-2*hm):0;return{fl,f,f0,sp,base,ops,inf,hm,effN,minN,base6,act,total:sp+act}}
+// ---------- 任務 / 沙盒
+function loadRun(i){mode='sim';const m=MISSIONS[i];setupRun({idx:i,title:m.t,desc:m.d,m0:{...BASE,...m.set},steps:m.steps,w:m.w,score:true,tip:m.tip,max:m.max,dir:m.dir})}
+function loadSandbox(){mode='sim';sbTab(sbTabName)}
+function setupRun(c){cfg=c;st={...c.m0};acts=[];steps=c.steps;water=c.w;full=fullSim(c.m0,[],c.w);hist=[{...st}];running=false;finished=false;lastSig='';lastCtx=null;topic=[];usedAnswer=false;
+$('leftmsg').textContent='按生物下方的 − / + 調整數量(每按一次用 1 步),再按「運行」。箭頭流動 = 能量傳遞;生物變灰、眼睛變 ✖ = 絕種。';
+$('side').innerHTML=runHTML();draw();renderWeb();updOps();hud()}
+function runHTML(){const sb=!cfg.score;return `${sb?'':`<h3>${cfg.title}</h3><p>${cfg.desc}</p><div class="exp dir">${cfg.dir.join('<br>')}</div><p style="font-size:13px">本關最高可得 <b>${cfg.max}</b> 分|第 ${prog.m[cfg.idx].att+1} 次嘗試</p>`}
+<canvas id="cv" width="640" height="340"></canvas><div id="legend" style="font-size:13px">${SP.map(s=>`<span style="color:${s.c};font-weight:bold">━ ${s.n}</span> `).join('')}</div>
+<p>剩餘步數:<b id="steps" style="font-size:22px">${steps===Infinity?'不限':steps}</b> <span>${water<1?'🌵 乾旱中':''}</span></p>
+<button id="runb" class="big" onclick="runSim()">▶ 運行 30 天</button><button id="undob" class="gr" onclick="undo()">↩ 撤銷</button><button class="gr" onclick="setupRun(cfg)">🔄 重設</button>
+${sb?'':'<br><button class="pu" onclick="preview()">🔮 預覽結果</button><button class="pu" onclick="showPlan()">🎯 看最佳答案</button>'}
+<div id="prev"></div><div id="oplog"></div><div id="res"></div>${aiBox()}`}
+function preview(){if(running||finished)return;const f=full[30];$('prev').innerHTML=`<div class="exp dir">🔮 <b>預覽(不計分):</b>以你目前的設定運行 30 天,結果會是:<br>${statusLine(f)}<br><small>這只是預測,正式「運行」才會計分。想想怎樣調整,令更多生物變成「健康」。</small></div>`}
+function bestPlan(){const key=cfg.idx;if(planCache[key])return planCache[key];const init=cfg.m0,A=[];SP.forEach(s=>{A.push({k:s.k,d:1});A.push({k:s.k,d:-1})});let best=null;
+function rec(cur,start,n){const ok=SP.every(s=>init[s.k]+cur.filter(a=>a.k===s.k).reduce((t,a)=>t+a.d*N[a.k].u,0)>=0);
+if(ok&&cur.length){const e=evaluate(init,cur,cfg.w),kk=e.total*10-cur.length;if(!best||kk>best.kk)best={kk,cur:cur.slice(),total:e.total,f:e.f}}
+if(n>0)for(let j=start;j<A.length;j++)rec(cur.concat([A[j]]),j,n-1)}
+rec([],0,cfg.steps);return planCache[key]=best}
+function showPlan(){if(running||finished)return;const p=bestPlan(),txt=p.cur.map(a=>(a.d>0?'增加':'減少')+N[a.k].n+'('+N[a.k].u+' 個單位)').join(' + ');
+$('prev').innerHTML=`<div class="exp dir">🎯 <b>最佳方案:</b>${txt}<br>預測結果:${statusLine(p.f)}(理論得分 ${p.total}/20)<br><small>⚠ 使用最佳答案後,本次最高只計 10 分(看過答案)。你也可以只參考方向,自己再試。</small><br><button class="pu" onclick="applyPlan()">照最佳方案做(並運行)</button></div>`}
+function applyPlan(){const p=bestPlan();setupRun(cfg);usedAnswer=true;p.cur.forEach(a=>adjust(a.k,a.d));usedAnswer=true;runSim()}
+function updOps(){const e=$('oplog');if(!e)return;e.innerHTML=acts.length?'<div class="exp"><b>🧾 你的操作:</b> '+acts.map((a,i)=>`第${i+1}步:${actTxt(a)}`).join(';')+'</div>':'';$('steps').textContent=steps===Infinity?'不限':steps}
+function adjust(k,d){if(running||finished)return;if(steps<=0)return;if(d<0&&st[k]<=0)return;
+const from=r0(st[k]);st[k]=Math.max(0,st[k]+d*N[k].u);acts.push({k,d,from,to:r0(st[k])});if(steps!==Infinity)steps--;beep(d>0?600:380,.08);
+full=fullSim(cfg.m0,acts,water);hist=[applyActs(cfg.m0,acts)];st={...hist[0]};if($('prev'))$('prev').innerHTML='';updOps();draw();renderWeb()}
+function undo(){if(running||finished||!acts.length)return;acts.pop();if(steps!==Infinity)steps++;full=fullSim(cfg.m0,acts,water);st=applyActs(cfg.m0,acts);hist=[{...st}];updOps();draw();renderWeb()}
+function runSim(){if(running||finished)return;running=true;$('runb').disabled=true;beep(440);let d=0;const dead0=SP.map(s=>alive(s.k));
+iv=setInterval(()=>{d++;st=full[d];hist=full.slice(0,d+1);SP.forEach((s,i)=>{if(dead0[i]&&!alive(s.k)){dead0[i]=false;beep(150,.3,'sawtooth')}});draw();renderWeb();if(d>=30){clearInterval(iv);running=false;finished=true;lastSig='';renderWeb();endRun()}},140)}
+function niceMax(v){for(const s of[5,10,20,25,50,100,200,300,500])if(s*5>=v)return s*5;return 1500}
+function draw(){const c=$('cv');if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height,L=64,Rr=14,T0=14,Bm=52;x.clearRect(0,0,W,H);
+const mx=niceMax(Math.max(...full.map(h=>Math.max(...SP.map(s=>h[s.k]))))),pw=W-L-Rr,ph=H-T0-Bm;
+x.font='13px sans-serif';x.fillStyle='#444';x.strokeStyle='#e5e5e5';x.lineWidth=1;x.textAlign='right';
+for(let i=0;i<=5;i++){const y=T0+ph*i/5,v=mx*(1-i/5);x.beginPath();x.moveTo(L,y);x.lineTo(W-Rr,y);x.stroke();x.fillText(r0(v),L-6,y+4)}
+x.textAlign='center';for(let d=0;d<=30;d+=5){const px=L+pw*d/30;x.beginPath();x.moveTo(px,T0);x.lineTo(px,T0+ph);x.stroke();x.fillText(d,px,T0+ph+16)}
+x.strokeStyle='#333';x.lineWidth=2;x.beginPath();x.moveTo(L,T0);x.lineTo(L,T0+ph);x.lineTo(W-Rr,T0+ph);x.stroke();
+x.font='14px sans-serif';x.fillText('時間(日)',L+pw/2,H-8);x.save();x.translate(14,T0+ph/2);x.rotate(-Math.PI/2);x.fillText('數量(個體數;草=草叢單位)',0,0);x.restore();
+SP.forEach(s=>{x.strokeStyle=s.c;x.lineWidth=2.8;x.beginPath();hist.forEach((h,i)=>{const px=L+pw*i/30,py=T0+ph*(1-h[s.k]/mx);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});x.lineWidth=1}
+// ---------- 解釋
+function cause(k,day,fl){fl=fl||full;if(day<=0)return '事件一開始牠就已經絕種,而你沒有補充。<span class="tag">絕種不可逆</span>絕種的物種不會自己重新出現,必須由人類重新引入。';
+const c=fl[day-1],pr=PREY[k],pd=PRED[k],nm=a=>a.map(x=>N[x].n+' '+r0(c[x])).join('、');
+if(k==='G')return '草被草食動物('+nm(['R','L'])+')吃得比長得快'+(water<1?',加上乾旱令生長變慢':'')+'。<span class="tag">承載量</span><span class="tag">生產者</span>草是整個網的能量起點,草崩潰後,所有消費者都會失去食物。';
+if(k==='U')return '真菌靠遺體和排泄物生存,當其他生物太少,有機物不足。<span class="tag">分解者</span>';
+if(pr.every(p=>c[p]<LOW[p]))return '食物不足:牠的食物('+nm(pr)+')已經太少。<span class="tag">能量流動</span>能量沿食物鏈每上一級只傳到約 10%,愈高層的消費者愈脆弱。';
+if(pd.some(p=>c[p]>=2))return '被捕食過多:捕食者('+nm(pd)+')吃得比獵物繁殖得快。<span class="tag">捕食者與獵物平衡</span>';
+return '數量太少,稍有波動就會絕種。<span class="tag">最小可存活族群</span>'}
+function actTxt(a){return (a.d>0?'增加':'減少')+N[a.k].n+'('+a.from+'→'+a.to+')'}
+function stepHTML(o){const a=o.x,sc=ACT_SCI[a.k+(a.d>0?'+':'-')];
+const v=o.type==='eff'?'✅ 有幫助':o.type==='harm'?'❌ 令情況變差':o.type==='minor'?'↗ 方向正確(有改善,但未足以改變狀態)':(o.ch.length?'⚖️ 有得有失,整體沒有進步':'➖ 對結果沒有明顯影響');
+const cls=o.type==='eff'||o.type==='minor'?'good':o.type==='harm'?'fatal':'basic';
+const nums=o.nums.length?o.nums.map(z=>`${z.a>z.b?'🔼':'🔽'} ${N[z.k].n} 30 天後 ${r0(z.b)} → ${r0(z.a)}`).join('　'):'';
+return `<div class="exp ${cls}"><b>第 ${o.i+1} 步:${actTxt(a)}</b>　${v}<br>${o.ch.length?o.ch.map(c=>`${c.up?'🟢':'🔴'} ${N[c.k].n}:${c.from} → ${c.to}`).join('　')+'<br>':''}${nums?nums+'<br>':''}<small>🔬 ${sc}</small></div>`}
+function endRun(){if(!cfg.score){sbEnd();return}
+const ev=evaluate(cfg.m0,acts,water),f=ev.f,P=prog.m[cfg.idx];lastCtx={init:cfg.m0,acts:acts.slice(),w:water,full};
+const ded=[];
+SP.forEach(s=>{if(f[s.k]<1){const day=full.findIndex(x=>x[s.k]<1);ded.push({lv:2,pts:2,t:`${s.n}絕種${day>0?'(第 '+day+' 天)':'(一開始已絕種)'}`,more:cause(s.k,day)})}
+else if(f[s.k]<ENDG[s.k])ded.push({lv:1,pts:1,t:`${s.n}瀕危(最後只剩 ${r0(f[s.k])})`,more:'數量過少,小意外就可能絕種。<span class="tag">最小可存活族群</span>'})});
+const noAct=acts.length===0;
+if(ev.base6<6)ded.push({lv:ev.base6?1:2,pts:6-ev.base6,t:noAct?'你沒有作任何操作,操作分 0':ev.base6?'你的操作方向正確,但未能令任何生物的狀態進步(操作分只有 3)':'你的操作沒有令草原變好,操作分 0',more:noAct?'這關需要你主動修復生態。':ev.base6?'有改善,但幅度不足以令生物由絕種/瀕危變成更好的狀態。再想想還可以配合甚麼操作。':`不操作時健康分是 ${ev.base}/14,你的操作後是 ${ev.sp}/14。看看下面每一步的回饋,找出哪一步出了問題。`});
+if(ev.base6>0)ev.ops.forEach(o=>{if(o.type==='ineff')ded.push({lv:1,pts:1,t:`第 ${o.i+1} 步沒有令結果進步`,more:o.ch.length?'這步有好有壞,互相抵消。':'這步對結果沒有明顯影響,是多餘的一步。<span class="tag">自我調節</span>'});
+else if(o.type==='harm')ded.push({lv:2,pts:2,t:`第 ${o.i+1} 步令結果變差`,more:'看下面這一步的回饋,想想它經食物網影響了誰。<span class="tag">營養級聯</span>'})});
+let sc=ev.total;if(usedAnswer)sc=Math.min(sc,10);prog.m[cfg.idx].att++;const prev=P.list[P.list.length-1];P.list.push({acts:acts.slice(),score:sc});P.best=Math.max(P.best||0,sc);hud();
+const stars=sc>=18?3:sc>=13?2:sc>=8?1:0;
+let h=`<div style="text-align:center"><span class="star">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</span><br>得分 <b style="font-size:26px">${sc}</b>/20(本關最高 ${cfg.max})${usedAnswer?'<br><small>看過最佳答案,最高計 10 分</small>':''}</div>`;
+if(stars==3){fanfare();confetti();prog.badges.add('🌍 任務'+(cfg.idx+1)+' 生態守護者')}else beep(300,.3);
+const goods=ev.ops.filter(o=>o.type==='eff'||o.type==='minor'),bads=ev.ops.filter(o=>o.type!=='eff'&&o.type!=='minor');
+h+='<h4>🧭 你的操作回饋</h4>';
+if(noAct)h+='<div class="exp basic">你沒有作任何操作。先看看哪些生物有問題(變灰或很少),再用 +/− 修復。</div>';
+else{h+=`<div class="exp">整體:如果甚麼都不做,30 天後「健康分」是 ${ev.base}/14;你做完操作後是 <b>${ev.sp}</b>/14 ${ev.sp>ev.base?'👍 比不操作好':ev.sp<ev.base?'👎 比不操作差':'(沒有進步)'}。</div>`;
+h+=(goods.length?'<b>👍 做得好的地方</b>'+goods.map(stepHTML).join(''):'<div class="exp basic">👍 這次沒有一步令結果明顯進步。</div>')+(bads.length?'<b>🔧 可以改進的地方</b>'+bads.map(stepHTML).join(''):'')}
+const probs=SP.filter(s=>f[s.k]<ENDG[s.k]);
+if(probs.length)h+='<b>🔍 仍然有問題的生物</b>'+probs.map(s=>{const day=full.findIndex(x=>x[s.k]<1);return `<div class="exp fatal"><b>${s.n}:${f[s.k]<1?'絕種':'瀕危'}</b>(30 天後 ${r0(f[s.k])})<br>${cause(s.k,f[s.k]<1?day:30)}</div>`}).join('');
+const tot=ded.reduce((a,d)=>a+d.pts,0);
+h+=`<h4>📖 計分明細(健康分 14 + 操作分 6)</h4><div class="exp good">每個物種:健康 2、瀕危 1、絕種 0。操作分:至少一步令生物狀態進步才有 6 分(只有「方向正確但幅度不足」的步驟則得 3 分);每個多餘或有得有失的步驟 −1,每個令結果變差的步驟 −2。<br><b>20 ${ded.map(d=>'−'+d.pts).join(' ')} = ${20-tot}</b>${20-tot!==ev.total?`(操作分最低為 0,實得 ${ev.total})`:''}</div>`;
+h+=ded.length?ded.map(d=>`<div class="exp ${d.lv==2?'fatal':'basic'}"><span class="lv lv${d.lv}">−${d.pts}</span><b>${d.lv==2?'致命':'基本'}|${d.t}</b><br>${d.more}</div>`).join(''):'<div class="exp good">🎉 零扣分!所有生物健康,操作精準。</div>';
+if(prev)h+=`<div class="exp">🔁 <b>與上次比較:</b>上次(${prev.acts.length?prev.acts.map(actTxt).join('、'):'無操作'})得 ${prev.score} 分 → 今次 ${sc} 分(${sc>prev.score?'進步 📈':sc<prev.score?'退步 📉,想想改變了甚麼':'相同'})。</div>`;
+h+=`<div class="exp good">💡 <b>參考思路:</b>${cfg.tip}</div><button class="big" onclick="setupRun(cfg)">🔁 重試本關</button>${cfg.idx<2?`<button onclick="goStage(${cfg.idx+2})">下一關 ➜</button>`:'<button onclick="goStage(4)">沙盒 + 測驗 ➜</button>'}<button class="gr" onclick="goStage(-1)">🗺 關卡</button>`;
+$('res').innerHTML=h;$('runb').classList.add('hide');$('undob').classList.add('hide');$('res').scrollIntoView({behavior:'smooth',block:'nearest'})}
+// ---------- 沙盒
+function sbTab(t){sbTabName=t;mode='sim';clearInterval(iv);running=false;stages(4);
+if(t==='lab'){setupRun({idx:-1,title:'沙盒',desc:'',m0:{...BASE},steps:Infinity,w:1,score:false});$('side').innerHTML=sbTabs()+$('side').innerHTML;draw()}
+else{if(!cfg||cfg.score!==false)setupRun({idx:-1,title:'沙盒',desc:'',m0:{...BASE},steps:Infinity,w:1,score:false});lastSig='';$('side').innerHTML=sbTabs()+quizHTML();renderWeb()}}
+function sbTabs(){return `<div class="tabs"><button class="${sbTabName==='lab'?'on':''}" onclick="sbTab('lab')">🔬 實驗</button><button class="${sbTabName==='quiz'?'on':''}" onclick="sbTab('quiz')">📝 研究測驗 ${quizMarks()}/7</button></div>`+(sbTabName==='lab'?'<p>自由實驗:先<b>預測</b>,再運行驗證!例如移除一種動物,看看會發生甚麼事,並把觀察用在測驗第 4 題。</p>':'')}
+function sbEnd(){const f=full[30],removed=SP.filter(s=>'RLFWE'.includes(s.k)&&cfg.m0[s.k]>0&&applyActs(cfg.m0,acts)[s.k]<1).map(s=>s.k);
+const ch=SP.filter(s=>s.k!=='U').map(s=>({k:s.k,a:r0(full[0][s.k]),b:r0(f[s.k])}));
+lastCtx={init:cfg.m0,acts:acts.slice(),w:1,full};prog.sbRuns.push({removed,ch});
+$('res').innerHTML=`<div class="exp good">🔬 實驗完成!${removed.length?'你移除了:'+removed.map(k=>N[k].n).join('、')+'。':'你沒有移除動物(測驗第 4 題需要移除一種動物)。'}<br>`+ch.map(x=>`${N[x.k].n} ${x.a}→${x.b}`).join('|')+'</div><button onclick="sbTab(\'lab\')">🔄 再做一個實驗</button><button class="big" onclick="sbTab(\'quiz\')">📝 去答測驗</button>';
+$('runb').classList.add('hide');$('undob').classList.add('hide');if(removed.length)prog.badges.add('🔬 完成移除實驗')}
+// ---------- 測驗
+const MK={q1:2,q2:2,q3:1,q4:2};
+function quizMarks(){return Math.round(Object.values(prog.quiz.marks).reduce((a,b)=>a+b,0)*2)/2}
+function quizScore(){return r0(quizMarks()/7*20)}
+function rank(m){return m>=6?'🌍 生態學家':m>=3?'🔬 助理研究員':'🐣 實習生'}
+function lastRemoval(){for(let i=prog.sbRuns.length-1;i>=0;i--)if(prog.sbRuns[i].removed.length)return prog.sbRuns[i];return null}
+function quizHTML(){const lr=lastRemoval(),m=quizMarks();
+return `<h3>📝 研究測驗(知識能量條)</h3><div class="bar"><i style="width:${m/7*100}%"></i></div><p>能量 <b>${m}</b>/7|等級:<b>${rank(m)}</b>|換算 <b>${quizScore()}</b>/20</p>
+<div class="qc"><b>Q1</b>(2 marks)A food web is a network of interconnected food chains that shows how energy and nutrients flow through an ecosystem. It includes <input id="q1a" style="width:130px;display:inline" placeholder="____"> and <input id="q1b" style="width:130px;display:inline" placeholder="____">.<br><button onclick="mark('q1')">提交</button><div id="r_q1"></div></div>
+<div class="qc"><b>Q2</b>(2 marks)What is the role of producers in a food web?<textarea id="q2" rows="2" placeholder="可用英文或中文作答"></textarea><button onclick="mark('q2')">提交</button><div id="r_q2"></div></div>
+<div class="qc"><b>Q3</b>(1 mark)Why is sunlight important in a food web?<textarea id="q3" rows="2"></textarea><button onclick="mark('q3')">提交</button><div id="r_q3"></div></div>
+<div class="qc"><b>Q4</b>(2 marks)What would happen if one of the animals in your food web disappeared? Identify the animal that disappears and write a short paragraph describing the effects.<br>
+${lr?`<div class="exp good">🔬 你的實驗數據(最近一次移除):移除 ${lr.removed.map(k=>N[k].n).join('、')};${lr.ch.map(x=>`${N[x.k].n} ${x.a}→${x.b}`).join('|')}</div><textarea id="q4" rows="4" placeholder="1 分:寫出影響 + 1 分:解釋原因(因為…)"></textarea><button onclick="mark('q4')">提交</button>`:'<div class="exp">🔒 先到「實驗」移除一種動物並運行 30 天,才解鎖這題。</div>'}<div id="r_q4"></div></div>
+<p style="font-size:13px;color:#666">自動評分以關鍵字判斷,結果僅供參考,老師可複核。可重答,取最高分。</p>`}
+const RX=(s,re)=>re.test(s);
+function mark(q){let m=0,pts=[],model='';const v=id=>($(id)?$(id).value:'').trim();
+if(q==='q1'){const a=v('q1a')+' '+v('q1b');const p=RX(a,/producer|生產者/i),c=RX(a,/consumer|消費者/i);m=(p?1:0)+(c?1:0);pts=[[p,'producers(生產者)'],[c,'consumers(消費者)']];model='producers and consumers'}
+if(q==='q2'){const s=v('q2');pts=[[RX(s,/light|sun|solar|光/i),'light energy(光能)'],[RX(s,/chemical|glucose|sugar|food|carbohydrate|化學|糖|有機|養分|食物/i),'chemical energy(化學能)'],[RX(s,/pass|transfer|flow|move|along|傳|流|轉移|沿/i),'passed along the food web(傳遞)'],[RX(s,/support|feed|supply|other organism|consumer|animal|herbivore|其他生物|消費者|動物|供給|提供/i),'support other organisms(支持其他生物)']];
+m=pts.filter(x=>x[0]).length*.5;model='It converts light energy to chemical energy, which is passed along the food web to support other organisms.'}
+if(q==='q3'){const s=v('q3');const ok=RX(s,/energy|能量/i)&&RX(s,/source|origin|provid|suppl|start|begin|first|ultimate|來源|提供|源頭|起點|開始|供/i);m=ok?1:0;pts=[[ok,'sunlight is the (ultimate) source of energy(能量的最終來源)']];model='It is the (ultimate) source of energy.'}
+if(q==='q4'){const s=v('q4');const an=RX(s,/rabbit|locust|frog|wolf|eagle|兔|蝗|蛙|狼|鷹/i),ef=RX(s,/increase|decrease|more|fewer|less|die|extinct|drop|rise|grow|decline|增加|減少|滅絕|絕種|下降|上升|變多|變少|死|暴增|減低/i),ca=RX(s,/because|since|therefore|due to|as a result|lead|cause|so |由於|因為|所以|導致|令|結果/i)&&RX(s,/eat|feed|food|prey|predator|hunt|graz|吃|食物|捕食|獵物|天敵|草|能量/i)&&s.length>=12;
+pts=[[an&&ef,'指出消失的動物及其影響(1 分)'],[ca,'用食物網關係解釋原因(1 分)']];m=(an&&ef?1:0)+(ca?1:0);model='例:若狼消失,兔的數量會增加(影響),因為再沒有天敵捕食兔,兔吃掉更多草(解釋)。'}
+prog.quiz.marks[q]=Math.max(prog.quiz.marks[q],m);hud();m>0?beep(784):beep(200,.2,'square');if(quizMarks()>=7){fanfare();confetti();prog.badges.add('🎓 測驗滿分')}
+$('r_'+q).innerHTML=`<div class="exp ${m==MK[q]?'good':'basic'}">本次 <b>${m}</b>/${MK[q]} 分(最高 ${prog.quiz.marks[q]})<br>${pts.map(p=>(p[0]?'✅ ':'⬜ ')+p[1]).join('<br>')}${m<MK[q]?'<br><small>參考答案:'+model+'</small>':''}</div>`;
+const bi=document.querySelector('#side .bar i');if(bi)bi.style.width=quizMarks()/7*100+'%'}
+// ---------- 助教
+function aiBox(){return `<div class="ai"><b>🤖 問助教</b>(根據你剛才的操作和數據回答;要先運行一次)<div id="chat"></div><div style="display:flex;gap:6px"><input id="qin" placeholder="例如:為何兔絕種?如果第1步不做會點?" onkeydown="if(event.key==='Enter')sendQ()"><button onclick="sendQ()" style="margin:0">問</button></div><div style="margin-top:4px">${['我的操作做得好嗎?','為何有生物絕種?','我下一步應該點做?','如果第1步不做會點?'].map(x=>`<span class="chip" style="cursor:pointer" onclick="$('qin').value='${x}';sendQ()">${x}</span>`).join('')}</div></div>`}
+function pushChat(cls,html){const c=$('chat');if(!c)return;const d=document.createElement('div');d.className=cls;d.innerHTML=html;c.appendChild(d);c.scrollTop=c.scrollHeight}
+async function sendQ(){const q=($('qin').value||'').trim();if(!q)return;$('qin').value='';const e=document.createElement('div');e.textContent=q;pushChat('me',e.innerHTML);
+if(AI_ENDPOINT){try{const ctx=lastCtx?{acts:lastCtx.acts,final:lastCtx.full[30],water:lastCtx.w}:null;const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,context:ctx})});const j=await r.json();pushChat('bot',j.answer);return}catch(err){pushChat('bot','(AI 連線失敗,改用本機分析)')}}
+pushChat('bot',answer(q))}
+function growthLoss(k,c){const g=c.G/(c.G+40);
+if(k==='R')return{gain:.18*c.R*g-.08*c.R,loss:(.44*c.W+.11*c.E)*f3(c.R,20)};
+if(k==='L')return{gain:.55*.37*c.L*g-.1*c.L,loss:.44*c.F*f3(c.L,15)};
+if(k==='F')return{gain:.22*c.F*f3(c.L,15)-.08*c.F,loss:.16*c.E*f3(c.F,8)};return null}
+const NUM={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+const mentioned=q=>SP.filter(s=>ALIAS[s.k].some(a=>q.toLowerCase().includes(a))).map(s=>s.k);
+function stepNo(q){const m=q.match(/第\s*([0-9一二三四五六七八九])\s*步/);return m?(+m[1]||NUM[m[1]]):0}
+const traj=(k,f)=>{const v=f.map(h=>h[k]),pk=Math.max(...v);return{v,pk,pd:v.indexOf(pk),ex:v.findIndex(x=>x<1)}};
+function trajLine(k,f){const t=traj(k,f);return `📈 <b>${N[k].n}</b>:開始 ${r0(t.v[0])}${t.pk>t.v[0]+1?',最高 '+r0(t.pk)+'(第 '+t.pd+' 天)':''},第 30 天 ${r0(t.v[30])}(${stat(f[30],k)})${t.ex>0?',第 '+t.ex+' 天絕種':''}`}
+function answer(q){const out=[],ms0=mentioned(q);if(ms0.length)topic=ms0;const ms=ms0.length?ms0:topic,has=re=>re.test(q),sn=stepNo(q),ctx=lastCtx;
+const concept=[];
+if(has(/10%|百分之十|能量.*(傳|流|損|少)/))concept.push('⚡ 能量沿食物鏈每上一級只傳到約 10%,其餘因呼吸作用變成熱、或以排泄物和未吃部分流失,所以高層消費者(狼、鷹)數量一定少,也最脆弱。');
+if(has(/分解者|真菌|分解/))concept.push('🍄 真菌(分解者)分解遺體和排泄物,把養分放回土壤,令草再生長,完成物質循環。');
+if(has(/生產者|光合|太陽|陽光/))concept.push('🌿 生產者(草)用陽光把光能轉成化學能(養分),再沿食物網傳給其他生物;太陽是能量的最終來源。');
+if(has(/營養級聯|連鎖/))concept.push('🔗 營養級聯:一種生物數量改變,會經捕食關係一層一層影響到沒有直接關係的物種。');
+if(has(/承載量/))concept.push('🌾 承載量:環境(例如草的總量)最多能養活多少生物,乾旱時承載量會下降。');
+if(has(/不可逆|絕種.*(回來|返)|回來/))concept.push('⛔ 絕種的物種不會自己回來,只能由人類重新引入。');
+if(!ctx){if(concept.length)return concept.join('<br>');return '我需要數據才能分析你的操作。請先調整生物數量,按「運行 30 天」,運行後再問我,例如「我的操作做得好嗎?」「為何兔絕種?」「如果第 1 步不做會點?」。'}
+const f=ctx.full,F=f[30],ev=evaluate(ctx.init,ctx.acts,ctx.w);
+const skip=has(/無做|沒做|不做|冇做|唔做|沒有做|跳過|取消|不要第/);
+const unitAct=has(/減少|移除|殺|少|不要|唔要|拿走|減/)?-1:1;
+const whatif=has(/如果|假如|若|會點|會怎樣|會唔會|試下/)&&ms.length&&has(/加|增加|多|引入|放|減少|移除|殺|少|不要|唔要|拿走/);
+const cmp=(alt,keys,note)=>keys.map(k=>`${N[k].n}:${note} ${r0(alt[k])}(${stat(alt,k)}),你實際 ${r0(F[k])}(${stat(F,k)})`).join('<br>');
+let done=false;
+if(skip&&sn){done=true;if(sn>ctx.acts.length)out.push(`你這次只做了 ${ctx.acts.length} 步,沒有第 ${sn} 步。`);else{const a2=ctx.acts.filter((_,i)=>i!==sn-1),alt=fullSim(ctx.init,a2,ctx.w)[30],keys=ms.length?ms:SP.filter(s=>stat(alt,s.k)!==stat(F,s.k)).map(s=>s.k).slice(0,4);
+out.push(`🧪 <b>如果不做第 ${sn} 步(${actTxt(ctx.acts[sn-1])}):</b>`);
+if(ms.length){const k=ms[0],left=applyActs(ctx.init,a2)[k];out.push(left>0?`✅ 不會沒有${N[k].n}:其他步驟仍然令${N[k].n}變成 ${r0(left)} 個單位。`:`⛔ 會沒有${N[k].n}:${N[k].n}一開始是 ${ctx.init[k]},而其他步驟都沒有引入牠。`)}
+out.push(keys.length?cmp(alt,keys,'30 天後'):'結果幾乎一樣,這一步影響不大。')}}
+else if(whatif){done=true;const k=ms[0],a=[...ctx.acts,{k,d:unitAct,from:r0(applyActs(ctx.init,ctx.acts)[k]),to:0}],alt=fullSim(ctx.init,a,ctx.w)[30],keys=[k,...SP.map(s=>s.k).filter(x=>x!==k&&stat(alt,x)!==stat(F,x))].slice(0,5);
+out.push(`🧪 <b>如果再${unitAct>0?'增加':'減少'}一次${N[k].n}(每次 ${N[k].u} 個單位):</b>`);out.push(cmp(alt,keys,'30 天後會是'));out.push(`整體健康分:${spts(F)}/14 → ${spts(alt)}/14`)}
+else if(has(/你話|你說|你講|矛盾|不對|有問題|錯了|唔明|不明白|不合理/)){done=true;out.push('你問得好,我們逐步核對。每一步的判斷方法是:「做完這一步後,30 天的結果有沒有比之前更好」。');
+out.push(ctx.acts.length?ev.ops.map(stepHTML).join(''):'你這次沒有操作。')}
+else if(has(/應該|點做|怎麼做|如何|提示|建議|幫我|下一步|答案|點解決|怎樣修復|點樣/)){done=true;const direct=has(/直接|答案|告訴我|話我知/),pr=SP.filter(s=>lvl(F,s.k)<2);
+if(!pr.length)out.push('🎉 目前所有生物都健康,不需要再操作了!');else{
+pr.slice(0,2).forEach(s=>{const t=traj(s.k,f);out.push(`🔎 <b>${s.n}</b>(${stat(F,s.k)}):${cause(s.k,t.ex>=0?t.ex:30,f)}<br>想想:${s.n}吃${PREY[s.k].map(x=>N[x].n).join('、')||'陽光(自己製造養分)'};天敵是${PRED[s.k].map(x=>N[x].n).join('、')||'沒有'}。`)});
+if(direct){let best=null;const A=[];SP.forEach(s=>{A.push({k:s.k,d:1});A.push({k:s.k,d:-1})});A.forEach(a=>{const na=[...ctx.acts,{...a,from:0,to:0}];const sc=spts(fullSim(ctx.init,na,ctx.w)[30]);if(!best||sc>best.sc)best={a,sc,add:1}});ctx.acts.forEach((x,i)=>{const sc=spts(fullSim(ctx.init,ctx.acts.filter((_,j)=>j!==i),ctx.w)[30]);if(!best||sc>best.sc)best={a:x,sc,rm:i+1}});
+out.push(best&&best.sc>spts(F)?(best.rm?`🎯 最有效的調整是:<b>不做第 ${best.rm} 步(${actTxt(best.a)})</b>,健康分會升到 ${best.sc}/14。請按「重試本關」再試。`:`🎯 在你現有操作之上,最有效的一步是:<b>${best.a.d>0?'增加':'減少'}${N[best.a.k].n}</b>(健康分會升到 ${best.sc}/14)。若步數不足,請按「重試本關」再試。`):'🎯 單靠加減一步也未必有幫助,建議「重試本關」,或按「看最佳答案」。')}
+else out.push('想要直接答案,可以問我「直接告訴我下一步」。')}}
+if(!done&&has(/操作|有效|無效|正確|做得|回饋|評分|扣分|步/)){done=true;out.push(ctx.acts.length?'🧾 <b>你的操作回饋</b>':'你這次沒有作任何操作。');if(ctx.acts.length)out.push(ev.ops.map(stepHTML).join(''))}
+if(!done&&ms.length&&has(/絕種|滅絕|死|為何|點解|為甚麼|為什麼|原因|增加|減少|暴增|下降|變多|變少|升|跌|有冇|有沒有|仲有|無|沒有|之後/)){done=true;
+ms.slice(0,3).forEach(k=>{out.push(trajLine(k,f));const t=traj(k,f);const did=ctx.acts.filter(a=>a.k===k);out.push(did.length?`🧾 你對${N[k].n}做過:${did.map(actTxt).join('、')}。`:`🧾 你沒有對${N[k].n}作任何操作。`);
+if(t.ex>0){out.push('🔎 原因:'+cause(k,t.ex,f));const d=Math.max(0,t.ex-5),c=f[d],gl=growthLoss(k,c);if(gl)out.push(`📐 第 ${d} 天:${N[k].n} ${r0(c[k])}、草 ${r0(c.G)}、狼 ${r0(c.W)}、鷹 ${r0(c.E)}。每日繁殖淨增約 ${gl.gain.toFixed(1)},被捕食約 ${gl.loss.toFixed(1)} → ${gl.loss>gl.gain?'<b>被吃得比長得快,所以持續下降</b>(捕食者的數量變化有「時間滯後」,獵物少了牠們仍未減少)':'暫時追得上'}。`)}
+else if(t.ex===0)out.push(`⛔ ${N[k].n}一開始是 0,沒有引入就不會出現(絕種不可逆)。`);
+else if(t.v[30]<t.v[0]*.5)out.push('📉 數量下降,看看牠的食物變少了,還是天敵變多了?('+(PREY[k].length?'食物:'+PREY[k].map(x=>N[x].n+' '+r0(f[0][x])+'→'+r0(F[x])).join('、'):'')+(PRED[k].length?'|天敵:'+PRED[k].map(x=>N[x].n+' '+r0(f[0][x])+'→'+r0(F[x])).join('、'):'')+')')})}
+if(!done){out.push(`📊 <b>這次結果:</b>${statusLine(F)}`);if(!concept.length)out.push('你可以問我:某個生物為何絕種/下降、我的操作好不好、下一步應該點做,或「如果第 1 步不做會點?」。')}
+return out.concat(concept).join('<br>')}
+// ---------- 證書
+function tier(t){return t>=85?{n:'金獎',c:'#d4af37',c2:'#fff1a8',e:'金'}:t>=70?{n:'銀獎',c:'#9aa5b1',c2:'#eef1f5',e:'銀'}:t>=50?{n:'銅獎',c:'#b8733a',c2:'#f5d3b3',e:'銅'}:{n:'參與獎',c:'#66bb6a',c2:'#e8f5e9',e:'參'}}
+function showCert(){const t=total(),TR=tier(t);
+try{drawCert(t,TR);const url=$('cc').toDataURL('image/png');$('certimg').src=url;$('certimg').classList.remove('hide');$('cc').classList.add('hide')}catch(e){console.log(e)}
+try{const code=btoa(unescape(encodeURIComponent([nick,prog.build.best||0,...prog.m.map(x=>x.best||0),quizScore(),t].join('|'))));
+$('final').innerHTML=`<p style="font-size:18px"><b>${nick}</b>:建網 ${prog.build.best==null?'—':prog.build.best}/20|任務 ${prog.m.map(x=>x.best==null?'—':x.best).join(' / ')}(各 /20)|測驗 ${quizScore()}/20 → <b style="font-size:30px">${t}</b>/100(<b>${TR.n}</b>)</p><p>${[...prog.badges].join('<br>')||'完成更多關卡可獲得徽章!'}</p><p>成績碼(交給老師):<code>${code}</code></p>`}catch(e){$('final').innerHTML='<p><b>'+nick+'</b>:總分 '+t+'/100('+TR.n+')</p>'}
+try{let lb=[];try{lb=JSON.parse(store.get('foodwebLB')||'[]')}catch(e){}lb=lb.filter(r=>!(r.n===nick&&r.s===t));lb.push({n:nick,s:t});lb.sort((a,b)=>b.s-a.s);store.set('foodwebLB',JSON.stringify(lb.slice(0,50)));
+$('lb').innerHTML='<tr><th>名次</th><th>暱稱</th><th>分數</th></tr>'+lb.slice(0,5).map((r,i)=>`<tr><td>${['🥇','🥈','🥉','4','5'][i]}</td><td>${r.n}</td><td>${r.s}</td></tr>`).join('')}catch(e){}
+if(t>=50)confetti()}
+function drawCert(t,TR){const c=$('cc'),x=c.getContext('2d'),W=c.width,H=c.height,F='"Microsoft JhengHei","PingFang HK","Noto Sans TC",sans-serif';
+x.clearRect(0,0,W,H);x.fillStyle='#fffdf2';x.fillRect(0,0,W,H);x.fillStyle='#eaf6d5';x.fillRect(0,H*.62,W,H*.38);
+x.strokeStyle=TR.c;x.lineWidth=14;x.strokeRect(24,24,W-48,H-48);x.lineWidth=3;x.strokeRect(46,46,W-92,H-92);
+x.textAlign='center';x.fillStyle='#2e7d32';x.font='bold 30px '+F;x.fillText(SCHOOL,W/2,110);
+x.font='60px '+F;x.fillText('🌿 🐇 🌾 🐺 🌿',W/2,190);x.fillStyle='#1b5e20';x.font='bold 66px '+F;x.fillText('草原生態管理員 證書',W/2,280);
+x.fillStyle='#555';x.font='28px '+F;x.fillText('茲證明',W/2,350);x.fillStyle='#000';x.font='bold 78px '+F;x.fillText(nick,W/2,450);
+x.strokeStyle='#999';x.lineWidth=2;x.beginPath();x.moveTo(W/2-300,468);x.lineTo(W/2+300,468);x.stroke();
+x.fillStyle='#444';x.font='28px '+F;x.fillText('完成「食物網模擬」學習挑戰,總分 '+t+' / 100,獲頒',W/2,525);
+x.fillStyle=TR.c;x.font='bold 60px '+F;x.fillText(TR.n,W/2,600);
+x.fillStyle=TR.c;x.beginPath();x.arc(W/2,695,70,0,Math.PI*2);x.fill();x.fillStyle=TR.c2;x.beginPath();x.arc(W/2,695,56,0,Math.PI*2);x.fill();
+x.fillStyle=TR.c;x.font='bold 62px '+F;x.fillText(TR.e,W/2,717);
+x.fillStyle='#555';x.font='22px '+F;x.textAlign='left';x.fillText('建網 '+(prog.build.best||0)+'/20|任務 '+prog.m.map(m=>m.best||0).join('/')+'(各 /20)|測驗 '+quizScore()+'/20',90,H-90);
+x.textAlign='right';x.fillText('日期:'+new Date().toLocaleDateString('zh-HK'),W-90,H-90);x.textAlign='center'}
+function dlMsg(t){$('dlmsg').innerHTML=t}
+function dlCert(){const name='證書_'+nick+'.png';
+try{$('cc').toBlob(b=>{try{if(!b)throw 0;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+dlMsg('✅ 已嘗試下載「'+name+'」。如果沒有檔案出現,請在證書圖片上<b>按右鍵 →「另存圖片」</b>(手機:長按圖片 → 儲存圖片)。')}catch(e){dlFail()}},'image/png')}catch(e){dlFail()}}
+function dlFail(){$('certimg').classList.remove('hide');dlMsg('⚠️ 這個環境阻止了自動下載。請在上面的證書圖片上<b>按右鍵 →「另存圖片」</b>(手機:長按圖片 → 儲存圖片),或按「列印」→ 選擇「另存為 PDF」。')}
+function prCert(){try{window.print()}catch(e){dlFail()}}
+// ---------- 拖拉
+function svgPt(e){const s=$('web'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+function moveTmp(p){const t=$('tmp');t.setAttribute('x1',POS[drag][0]);t.setAttribute('y1',POS[drag][1]);t.setAttribute('x2',p.x);t.setAttribute('y2',p.y);t.setAttribute('visibility','visible')}
+$('web').addEventListener('pointerdown',e=>{const a=e.target.closest('[data-adj]');if(a&&mode==='sim'){adjust(a.dataset.adj,+a.dataset.d);return}
+if(mode!=='build'||buildDone)return;const nd=e.target.closest('.node');if(!nd)return;e.preventDefault();drag=nd.dataset.k;moveTmp(svgPt(e))});
+window.addEventListener('pointermove',e=>{if(drag)moveTmp(svgPt(e))});
+window.addEventListener('pointerup',e=>{if(!drag)return;const p=svgPt(e),a=drag;drag=null;$('tmp').setAttribute('visibility','hidden');let t=null;
+for(const k in POS)if(Math.hypot(p.x-POS[k][0],p.y-POS[k][1])<50)t=k;if(t&&t!==a)attempt(a,t)});
+stages(-1);
+</script></body></html>
