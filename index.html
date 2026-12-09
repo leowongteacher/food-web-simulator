@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grassland Food Web Simulator · 草原食物網模擬器</title>
+<style>
+:root{
+  --ink:#1f2a22; --ink2:#4a574c; --muted:#7a857b;
+  --paper:#fbf8f0; --card:#ffffff; --line:#e7e1d1; --line2:#d9d1bb;
+  --meadow:#2f6b3f; --meadow2:#3f8a51; --leaf:#7cb342; --leafbg:#eef6e4;
+  --sun:#f2b632; --sunbg:#fff6dc; --clay:#d4693f; --claybg:#fdeee6;
+  --berry:#b8475e; --sky:#d6ecf5; --decomp:#e08a2e;
+  --good:#2e7d4f; --goodbg:#e5f4ea; --bad:#b83a3a; --badbg:#fbe7e5; --mid:#a86a12; --midbg:#fdf1d8;
+  --r:14px; --shadow:0 1px 0 rgba(60,50,20,.05),0 6px 18px -8px rgba(60,50,20,.18);
+  --font:"Segoe UI","Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+  --round:"Trebuchet MS","Segoe UI","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+body{min-height:100vh}
+button{font-family:inherit}
+.hide{display:none!important}
+.muted{color:var(--muted)}
+small{font-size:.82em}
+h1,h2,h3{font-family:var(--round);letter-spacing:.01em;margin:0 0 .4em;line-height:1.25}
+h2{font-size:1.35rem} h3{font-size:1.06rem}
+p{margin:.35em 0 .6em}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:30;background:var(--meadow);color:#f5f1e3;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.top-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:8px 16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--round);font-weight:700;font-size:1.05rem;white-space:nowrap;cursor:pointer;background:none;border:0;color:inherit;padding:0}
+.brand svg{width:26px;height:26px}
+.nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.nav button{background:transparent;color:#e7efe2;border:0;padding:6px 9px;border-radius:999px;font-size:.86rem;cursor:pointer;white-space:nowrap}
+.nav button:hover{background:rgba(255,255,255,.1)}
+.nav button.on{background:#f5f1e3;color:var(--meadow);font-weight:700}
+.nav .num{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.16);font-size:.72rem;margin-right:5px}
+.nav button.on .num{background:var(--meadow);color:#fff}
+.tools{display:flex;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:0;color:#f5f1e3;border-radius:999px;padding:5px 11px;font-size:.85rem;cursor:pointer;white-space:nowrap}
+.chip b{color:var(--sun)}
+.seg{display:inline-flex;background:rgba(0,0,0,.18);border-radius:999px;padding:2px}
+.seg button{border:0;background:transparent;color:#dfe8da;padding:4px 10px;border-radius:999px;font-size:.8rem;cursor:pointer}
+.seg button.on{background:#f5f1e3;color:var(--meadow);font-weight:700}
+
+main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
+
+/* ---------- generic ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+.card.tight{padding:14px 16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.grid2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid2.wl{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+@media (max-width:980px){.grid2,.grid2.wl{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:10px;padding:9px 15px;font-size:.95rem;font-weight:600;cursor:pointer;background:var(--meadow2);color:#fff;box-shadow:0 2px 0 #24563a;transition:transform .05s;touch-action:manipulation}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 #24563a}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line2);box-shadow:0 2px 0 var(--line)}
+.btn.sun{background:var(--sun);color:#3a2a05;box-shadow:0 2px 0 #c58f14}
+.btn.clay{background:var(--clay);box-shadow:0 2px 0 #a24d2a}
+.btn.plum{background:#6b5aa6;box-shadow:0 2px 0 #4c3f80}
+.btn.big{font-size:1.05rem;padding:12px 22px;border-radius:12px}
+.btn.sm{padding:6px 11px;font-size:.86rem}
+.kbd{font-family:ui-monospace,Consolas,monospace;background:#f3efe3;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.85em}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:600;background:#f1eee4;color:var(--ink2)}
+.pill.g{background:var(--goodbg);color:var(--good)} .pill.r{background:var(--badbg);color:var(--bad)} .pill.y{background:var(--midbg);color:var(--mid)}
+.note{border-left:4px solid var(--sun);background:var(--sunbg);border-radius:8px;padding:10px 14px;margin:10px 0}
+.note.green{border-color:var(--leaf);background:var(--leafbg)}
+.note.red{border-color:var(--bad);background:var(--badbg)}
+.note.plain{border-color:var(--line2);background:#faf8f2}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;background:#faf8f2}
+.nowrap{white-space:nowrap}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tblwrap table td:last-child,.tblwrap table th:last-child{padding-right:14px}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-weight:700;font-size:.82rem;white-space:nowrap}
+.t-good{background:var(--goodbg);color:var(--good)} .t-dir{background:#e6f0fa;color:#2c5f8f} .t-mix{background:var(--midbg);color:var(--mid)} .t-none{background:#efefea;color:#666} .t-bad{background:var(--badbg);color:var(--bad)}
+.stars{color:var(--sun);letter-spacing:2px;font-size:1.1rem;white-space:nowrap}
+.stars .off{color:#ddd6c2}
+input[type=text],textarea,select{font:inherit;color:inherit;border:1.5px solid var(--line2);background:#fff;border-radius:10px;padding:9px 12px;width:100%}
+input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--meadow2);box-shadow:0 0 0 3px rgba(63,138,81,.15)}
+textarea{min-height:90px;resize:vertical}
+label.check{display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-size:.9rem;user-select:none}
+label.check input{width:18px;height:18px;accent-color:var(--meadow2)}
+
+/* ---------- owl ---------- */
+.owlbox{display:flex;gap:12px;align-items:flex-start}
+.owl{width:56px;height:56px;flex:none}
+.bubble{position:relative;background:#fff;border:1.5px solid var(--line2);border-radius:14px;padding:10px 14px;font-size:.93rem;flex:1;min-height:44px}
+.bubble:before{content:"";position:absolute;left:-8px;top:16px;width:14px;height:14px;background:#fff;border-left:1.5px solid var(--line2);border-bottom:1.5px solid var(--line2);transform:rotate(45deg)}
+.bubble b.lead{color:var(--meadow);font-family:var(--round)}
+
+/* ---------- login ---------- */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(#bfe3f2 0%,#e3f3f6 55%,#f3f6e1 100%)}
+#scene .sun{position:absolute;top:7%;right:9%;width:130px;height:130px}
+#scene .sun .rays{transform-origin:65px 65px;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cloud{position:absolute;opacity:.95;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.hill{position:absolute;left:0;bottom:0;width:100%}
+.walker{position:absolute;bottom:9vh;animation:walk linear infinite}
+.walker .bob{animation:bob .7s ease-in-out infinite}
+.walker.hop .bob{animation:hop .9s ease-in-out infinite}
+.walker.flip svg{transform:scaleX(-1)}
+@keyframes walk{from{left:-14vw}to{left:110vw}}
+@keyframes walkback{from{left:110vw}to{left:-14vw}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}}
+.flyer{position:absolute;top:18%;animation:fly 26s linear infinite}
+.flyer .bob{animation:glide 3s ease-in-out infinite}
+@keyframes fly{from{left:110vw}to{left:-16vw}}
+@keyframes glide{50%{transform:translateY(18px) rotate(-3deg)}}
+.tuft{position:absolute;bottom:0;transform-origin:50% 100%;animation:sway 3.4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.login{position:relative;z-index:2;max-width:460px;margin:11vh auto 0;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px -20px rgba(40,60,30,.4);padding:28px 30px 24px;text-align:center}
+.login h1{font-size:1.9rem;color:var(--meadow);margin-bottom:4px}
+.login .sub{color:var(--ink2);margin-bottom:18px}
+.login input{font-size:1.15rem;text-align:center;padding:12px}
+.login .langrow{margin-top:14px;display:flex;justify-content:center}
+.login .seg{background:#eee9da}
+.login .seg button{color:var(--ink2)}
+.login .seg button.on{background:var(--meadow);color:#fff}
+.login .err{color:var(--bad);font-size:.88rem;min-height:1.3em;margin:6px 0 0}
+
+/* ---------- map ---------- */
+.hello{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.hello .bigscore{margin-left:auto;text-align:right}
+.bigscore .n{font-size:2.2rem;font-weight:800;color:var(--meadow);font-family:var(--round);line-height:1}
+.progress{height:10px;background:#eee8d8;border-radius:999px;overflow:hidden;margin-top:6px;min-width:180px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--meadow2));border-radius:999px;transition:width .6s}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.lv{position:relative;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;display:flex;flex-direction:column;gap:6px;font:inherit;color:inherit}
+.lv:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(60,50,20,.35)}
+.lv .no{font-family:var(--round);font-weight:800;font-size:.8rem;color:var(--meadow2);letter-spacing:.08em;text-transform:uppercase}
+.lv .ttl{font-family:var(--round);font-weight:700;font-size:1.1rem}
+.lv .desc{font-size:.88rem;color:var(--ink2);min-height:2.6em}
+.lv .meta{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+.lv .art{position:absolute;right:10px;top:8px;opacity:.95}
+.badges{display:flex;flex-wrap:wrap;gap:10px}
+.badge{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:#f4f1e6;color:#9a9483;font-size:.85rem}
+.badge .medal{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#e4dfcf;color:#fff;font-weight:800;font-size:.8rem}
+.badge.got{background:var(--sunbg);color:#6b4d05}
+.badge.got .medal{background:var(--sun);color:#5a3d00}
+.lb li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.lb ol{margin:0;padding-left:22px}
+.lb li.me{font-weight:700;color:var(--meadow)}
+
+/* ---------- board (food web) ---------- */
+.board{position:relative;background:linear-gradient(#f2f8ee,#e9f1df);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.board svg.web{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.node{cursor:grab}
+.node .org{transition:filter .4s,opacity .4s}
+.xeyes{display:none}.node .xeyes{display:none}
+.node.dead .org{filter:grayscale(1);opacity:.5}
+.node.dead .eyes{display:none}
+.node.dead .xeyes{display:inline}
+.node .halo{fill:#fff;opacity:.55;stroke:none}
+.node:hover .halo{opacity:.9}
+.node.sel .halo{fill:#fff3c7;opacity:1;stroke:var(--sun);stroke-width:3}
+.node.flash .halo{animation:flash .6s ease-in-out infinite;fill:#ffe38a;opacity:1}
+@keyframes flash{50%{fill:#fff;transform:scale(1.08)}}
+.idle{animation:idle 3s ease-in-out infinite}
+@keyframes idle{50%{transform:translateY(-3px)}}
+.nlabel{font-family:var(--round);font-weight:700;font-size:25px;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:#f2f8ee;stroke-width:5px}
+.ncount{font-family:var(--round);font-weight:800;font-size:30px;fill:var(--meadow);text-anchor:middle}
+.node.dead .ncount{fill:var(--bad)}
+.nunit{font-size:17px;font-weight:600;fill:var(--muted);text-anchor:middle}
+.sbtn{cursor:pointer}
+.sbtn rect{fill:#fff;stroke:var(--line2);stroke-width:1.5}
+.sbtn text{font-size:32px;font-weight:800;fill:var(--meadow);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.sbtn:hover rect{fill:var(--leafbg)}
+.sbtn.off{opacity:.3;cursor:not-allowed}
+.link{fill:none;stroke:#5c6b5a;stroke-width:3.2;stroke-linecap:round}
+.link.ok{stroke:#3f8a51}
+.flow{fill:none;stroke:#f2b632;stroke-width:3.2;stroke-dasharray:3 15;stroke-linecap:round;opacity:0}
+.running .flow{opacity:1;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.link.dead{stroke:#c9c6bd;stroke-dasharray:6 6}
+.running .flow.dead{opacity:0;animation:none}
+.stub{stroke:var(--decomp);stroke-width:3;opacity:.5;fill:none;stroke-linecap:round}
+.dpath{stroke:var(--decomp);stroke-width:2;stroke-dasharray:6 6;opacity:.7;fill:none}
+.drag{stroke:var(--clay);stroke-width:3.5;stroke-dasharray:8 6;fill:none;pointer-events:none}
+.wrongflash{stroke:var(--bad);stroke-width:4;fill:none;animation:fade 1.2s forwards}
+@keyframes fade{to{opacity:0}}
+
+/* ---------- build side panel ---------- */
+.hearts{display:flex;gap:3px;flex-wrap:wrap}
+.hearts svg{width:22px;height:22px}
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.checklist div{font-size:.88rem;padding:5px 9px;border-radius:8px;background:#f4f1e7;color:var(--muted)}
+.checklist div.done{background:var(--goodbg);color:var(--good);font-weight:600}
+.log{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.log div{font-size:.88rem;padding:7px 10px;border-radius:8px;border-left:3px solid var(--leaf);background:#fafbf6}
+.log div.bad{border-color:var(--bad);background:#fff8f7}
+.lvl{display:inline-block;border-radius:5px;padding:0 6px;font-size:.75rem;font-weight:800;margin-right:6px;color:#fff;background:var(--mid)}
+.lvl.l2{background:var(--bad)}
+
+/* ---------- task ---------- */
+.event{display:flex;gap:16px;align-items:flex-start}
+.event .ic{flex:none;width:64px;height:64px;border-radius:14px;background:var(--claybg);display:grid;place-items:center}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}
+.chain span{background:#fff;border:1px solid var(--line2);border-radius:8px;padding:3px 9px;font-size:.88rem}
+.chain i{color:var(--muted);font-style:normal}
+.stepbar{display:flex;gap:6px;align-items:center}
+.stepbar .dot{width:12px;height:12px;border-radius:50%;background:#e4dfcf}
+.stepbar .dot.used{background:var(--clay)}
+.steplist{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.steplist li{background:#faf8f2;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.9rem}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chart-legend button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:#fff;border-radius:999px;padding:3px 10px;font-size:.8rem;cursor:pointer}
+.chart-legend button i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.chart-legend button.off{opacity:.4;text-decoration:line-through}
+svg.chart{width:100%;height:auto;display:block}
+.chart .ax{stroke:#8b8676;stroke-width:1.2}
+.chart .gridl{stroke:#ece6d6;stroke-width:1}
+.chart text{font-size:13px;fill:#6c6a5e}
+.chart .axt{font-size:14px;fill:var(--ink2);font-weight:700}
+.chart .ser{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.preview{display:flex;flex-wrap:wrap;gap:6px}
+.scorebig{display:flex;align-items:baseline;gap:10px}
+.scorebig .n{font-family:var(--round);font-size:3rem;font-weight:800;line-height:1;color:var(--meadow)}
+.scorebig .of{font-size:1.2rem;color:var(--muted)}
+.formula{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;background:#faf8f2;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.formula b{color:var(--meadow)}
+.ded{list-style:none;padding:0;margin:6px 0}
+.ded li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.ded li .p{flex:none;width:38px;text-align:right;font-weight:800;color:var(--bad)}
+.ded li .p.z{color:var(--muted)}
+.fb3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.fb3{grid-template-columns:1fr}}
+.fb3 > div{border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.fb3 h3{font-size:.98rem}
+.fb3 ul{margin:0;padding-left:18px;font-size:.9rem}
+.fb3 li{margin:4px 0}
+.fb3 .a{background:#f3faf3}.fb3 .b{background:#fffaf0}.fb3 .c{background:#fbf6f6}
+.tutor .ans{background:#fbfaf5;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:.93rem}
+.tutor .ans .q{font-weight:700;color:var(--ink2);margin-bottom:4px}
+.tutor .ans table{font-size:.85rem;margin:6px 0}
+.tutor .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tutor .ex button{border:1px dashed var(--line2);background:#fff;border-radius:999px;padding:4px 10px;font-size:.8rem;cursor:pointer;color:var(--ink2)}
+.ctrl-mobile{display:none}
+@media (max-width:640px){
+  .ctrl-mobile{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+  .ctrl-mobile div{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 6px;font-size:.85rem}
+  .ctrl-mobile button{width:36px;height:34px;border-radius:8px;border:1px solid var(--line2);background:#fff;font-size:1.1rem;font-weight:800;color:var(--meadow)}
+  .top-in{gap:8px}
+  .nav button{padding:5px 8px;font-size:.8rem}
+  .card{padding:14px}
+}
+
+/* ---------- quiz ---------- */
+.energy{height:18px;border-radius:999px;background:#efe9d9;overflow:hidden;position:relative}
+.energy i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f2b632,#e08a2e);border-radius:999px;transition:width .8s}
+.ranks{display:flex;gap:8px;align-items:center;font-size:.8rem;color:var(--muted);margin-top:4px}
+.ranks b{color:var(--ink)}
+.qcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:#fff}
+.qcard .qn{font-family:var(--round);font-weight:800;color:var(--meadow2);font-size:.82rem;letter-spacing:.06em}
+.qcard .qt{font-weight:600;margin:4px 0 10px}
+.blank{display:inline-block;width:170px;margin:0 4px}
+.blank input{padding:5px 9px}
+.mc label{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:10px;margin:5px 0;cursor:pointer}
+.mc label:hover{background:#faf8f2}
+.mc input{margin-top:4px;accent-color:var(--meadow2)}
+.pts{margin-top:10px;font-size:.9rem;background:#faf8f2;border-radius:10px;padding:8px 12px}
+.pts div{margin:2px 0}
+.lock{display:flex;gap:10px;align-items:center;background:#f4f1e7;border:1px dashed var(--line2);border-radius:10px;padding:12px;color:var(--ink2)}
+.expdata{font-size:.85rem;margin:6px 0 10px}
+
+/* ---------- certificate ---------- */
+.cert-wrap{text-align:center}
+#certImg{max-width:100%;width:900px;border-radius:6px;box-shadow:0 16px 40px -18px rgba(40,40,20,.5);background:#fff}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:1rem;background:#faf8f2;border:1px dashed var(--line2);padding:10px 12px;border-radius:10px;word-break:break-all}
+
+/* ---------- toast + confetti ---------- */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#22302a;color:#f5f1e3;padding:10px 18px;border-radius:12px;font-size:.92rem;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+@media print{
+  body *{visibility:hidden!important}
+  #certImg,#certImg *{visibility:visible!important}
+  #certImg{position:fixed;left:0;top:0;width:100%!important;box-shadow:none;border-radius:0}
+  .top,#toast,#confetti{display:none!important}
+  @page{size:landscape;margin:8mm}
+}
+@media (max-width:1400px){.sndt{display:none}}
+@media (max-width:640px){
+  .top-in{flex-wrap:wrap;gap:6px}
+  .nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .tools{margin-left:auto}
+}
+
+</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+<header class="top hide" id="top"></header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script>
+/* ================= ENGINE: model, scoring, search, tutor (no DOM) ================= */
+var SP = ['G','R','H','F','W','E','U'];
+var ANIMALS = ['R','H','F','W','E'];
+var INFO = {
+  G:{en:'Grass',zh:'草',unit:30,color:'#4f9a3c',role:'producer'},
+  R:{en:'Rabbit',zh:'兔',unit:10,color:'#a0785a',role:'herbivore'},
+  H:{en:'Grasshopper',zh:'蝗蟲',unit:10,color:'#b5b82c',role:'herbivore'},
+  F:{en:'Frog',zh:'蛙',unit:5,color:'#2f8f83',role:'carnivore'},
+  W:{en:'Wolf',zh:'狼',unit:2,color:'#5b6577',role:'carnivore'},
+  E:{en:'Eagle',zh:'鷹',unit:2,color:'#c0642f',role:'carnivore'},
+  U:{en:'Fungi',zh:'真菌',unit:10,color:'#c4485d',role:'decomposer'}
+};
+/* healthy population of the default grassland (also the sandbox start) */
+var START = {G:240,R:30,H:30,F:15,W:4,E:4,U:30};
+/* below this number = endangered; below 1 = extinct */
+var TH = {G:100,R:13,H:13,F:7,W:2,E:2,U:10};
+/* feeding links: energy flows from key[0] (eaten) to key[1] (eater) */
+var LINKS = ['GR','GH','HF','RW','RE','FE'];
+var DAYS = 30;
+
+/* --- model parameters (calibrated so START is a steady state) --- */
+var PB = {"hG": 72.186051, "hR": 18.642046, "hF": 5.38008, "hH": 10.468993, "cR": 0.2138, "cH": 0.173866, "K": 764.848539, "aW": 0.910885, "aER": 0.074645, "aEF": 0.130186, "aF": 0.125769, "mR": 0.015, "mH": 0.022219, "mF": 0.027149, "mW": 0.029237, "mE": 0.066563, "q": 0.001378, "lit": 0.02, "mU": 0.05};
+var K3 = function(x,h){ return x*x/(x*x+h*h); };   // Holling type III
+function rates(P,o){
+  var fG=K3(o.G,P.hG), fR=K3(o.R,P.hR), fF=K3(o.F,P.hF), fH=K3(o.H,P.hH);
+  var r = {
+    nut: .5+.5*o.U/(o.U+20),
+    gR: P.cR*o.R*fG, gH: P.cH*o.H*fG,
+    pWR: P.aW*o.W*fR, pER: P.aER*o.E*fR, pEF: P.aEF*o.E*fF, pFH: P.aF*o.F*fH,
+    dR: P.mR*o.R+P.q*o.R*o.R, dH: P.mH*o.H+P.q*o.H*o.H, dF: P.mF*o.F, dW: P.mW*o.W, dE: P.mE*o.E
+  };
+  r.D = r.dR+r.dH+r.dF+r.dW+r.dE+P.lit*o.G;
+  return r;
+}
+function calibrate(q){
+  var P={}; for(var k in q)P[k]=q[k];
+  P.rG=P.bR=P.bH=P.bF=P.bW=P.bE=P.kU=1;
+  var e=START, r=rates(P,e);
+  P.rG=(r.gR+r.gH)/(e.G*(1-e.G/P.K)*r.nut);
+  P.bR=(r.dR+r.pWR+r.pER)/r.gR; P.bH=(r.dH+r.pFH)/r.gH; P.bF=(r.dF+r.pEF)/r.pFH;
+  P.bW=r.dW/r.pWR; P.bE=r.dE/(r.pER+r.pEF); P.kU=P.mU*e.U/(r.D*e.U/(e.U+8));
+  return P;
+}
+var P = calibrate(PB);
+
+/* one day = 4 sub-steps; returns new state and adds flows into acc */
+function stepDay(s,w,acc){
+  var o={}; SP.forEach(function(k){o[k]=s[k];});
+  for(var i=0;i<4;i++){
+    var r=rates(P,o), dt=.25;
+    var grow=P.rG*w*o.G*(1-o.G/P.K)*r.nut;
+    var bR=P.bR*r.gR, bH=P.bH*r.gH, bF=P.bF*r.pFH, bW=P.bW*r.pWR, bE=P.bE*(r.pER+r.pEF), bU=P.kU*r.D*o.U/(o.U+8);
+    var d={G:grow-r.gR-r.gH, R:bR-r.dR-r.pWR-r.pER, H:bH-r.dH-r.pFH, F:bF-r.dF-r.pEF, W:bW-r.dW, E:bE-r.dE, U:bU-P.mU*o.U};
+    if(acc){
+      acc.G.born+=grow*dt; acc.G.eat.R+=r.gR*dt; acc.G.eat.H+=r.gH*dt;
+      acc.R.born+=bR*dt; acc.R.died+=r.dR*dt; acc.R.eat.W+=r.pWR*dt; acc.R.eat.E+=r.pER*dt; acc.R.food+=r.gR*dt;
+      acc.H.born+=bH*dt; acc.H.died+=r.dH*dt; acc.H.eat.F+=r.pFH*dt; acc.H.food+=r.gH*dt;
+      acc.F.born+=bF*dt; acc.F.died+=r.dF*dt; acc.F.eat.E+=r.pEF*dt; acc.F.food+=r.pFH*dt;
+      acc.W.born+=bW*dt; acc.W.died+=r.dW*dt; acc.W.food+=r.pWR*dt;
+      acc.E.born+=bE*dt; acc.E.died+=r.dE*dt; acc.E.food+=(r.pER+r.pEF)*dt;
+      acc.U.born+=bU*dt; acc.U.died+=P.mU*o.U*dt;
+    }
+    for(var k in d){ o[k]=Math.max(0,o[k]+d[k]*dt); }
+  }
+  SP.forEach(function(k){ if(o[k]<1)o[k]=0; if(o[k]>5000)o[k]=5000; });
+  return o;
+}
+function newAcc(){ var a={}; SP.forEach(function(k){a[k]={born:0,died:0,food:0,eat:{R:0,H:0,F:0,W:0,E:0}};}); return a; }
+/* full 30-day run with daily series and energy/flow totals */
+function simulate(init,w){
+  var s={}; SP.forEach(function(k){s[k]=init[k];});
+  var series=[s], acc=newAcc();
+  for(var d=0;d<DAYS;d++){ s=stepDay(s,w,acc); series.push(s); }
+  return {series:series, final:s, flows:acc};
+}
+var _memo={}, _memoN=0;
+function finalOf(init,w){
+  var key=w+'|'+SP.map(function(k){return Math.round(init[k]*1000);}).join(',');
+  var v=_memo[key]; if(v) return v;
+  var s=init; for(var d=0;d<DAYS;d++) s=stepDay(s,w,null);
+  if(++_memoN>60000){_memo={};_memoN=0;}
+  _memo[key]=s; return s;
+}
+function lvl(k,v){ return v<1?0:(v<TH[k]?1:2); }
+function applySteps(init,steps){
+  var s={}; SP.forEach(function(k){s[k]=init[k];});
+  steps.forEach(function(x){ s[x.k]=Math.max(0,s[x.k]+x.d*INFO[x.k].unit); });
+  return s;
+}
+
+/* ---------- step-by-step evaluation ----------
+   Steps on the same organism are compared in order; steps on different organisms are
+   treated as independent (all other organisms' steps are already applied). */
+function evalSteps(task,steps){
+  var w=task.w, init=task.init;
+  var finalAll=finalOf(applySteps(init,steps),w);
+  var out=steps.map(function(x,i){
+    var base=[]; steps.forEach(function(y,j){ if(y.k!==x.k || j<i) base.push(y); });
+    var withIt=base.concat([x]);
+    var fb=finalOf(applySteps(init,base),w), fa=finalOf(applySteps(init,withIt),w);
+    var ups=[],downs=[],imp=[],wor=[],nums=[];
+    SP.forEach(function(k){
+      var lb=lvl(k,fb[k]), la=lvl(k,fa[k]);
+      if(la>lb) ups.push(k); else if(la<lb) downs.push(k);
+      var m=Math.max(0.6,0.08*Math.max(fb[k],TH[k]));
+      var diff=fa[k]-fb[k];
+      if(Math.abs(diff)>=m) nums.push({k:k,b:fb[k],a:fa[k]});
+      if(lb<2 || la<2){ if(diff>=m) imp.push(k); else if(-diff>=m) wor.push(k); }
+    });
+    var tag;
+    if(ups.length&&!downs.length) tag='good';
+    else if(ups.length&&downs.length) tag='mixed';
+    else if(downs.length) tag='bad';
+    else if(imp.length&&!wor.length) tag='dir';
+    else if(imp.length&&wor.length) tag='mixed';
+    else if(wor.length) tag='bad';
+    else tag='none';
+    return {i:i,x:x,from:applySteps(init,steps.slice(0,i))[x.k],to:applySteps(init,steps.slice(0,i+1))[x.k],
+      fb:fb,fa:fa,ups:ups,downs:downs,imp:imp,wor:wor,nums:nums,tag:tag,statusUp:ups.length>0};
+  });
+  return {final:finalAll,steps:out};
+}
+/* score: start at 20; health 14 (2 per organism) + operation 6 */
+function scoreRun(task,steps,usedBest){
+  var ev=evalSteps(task,steps), f=ev.final, items=[];
+  SP.forEach(function(k){
+    var l=lvl(k,f[k]);
+    if(l===0) items.push({p:-2,kind:'ext',k:k});
+    else if(l===1) items.push({p:-1,kind:'end',k:k});
+  });
+  var base=0;
+  if(ev.steps.some(function(s){return s.statusUp;})) base=6;
+  else if(ev.steps.some(function(s){return s.tag==='dir';})) base=3;
+  if(base<6) items.push({p:base-6,kind:steps.length?(base===3?'opdir':'opnone'):'opzero'});
+  var op=base;
+  ev.steps.forEach(function(s){
+    var pen = s.tag==='bad'?2:((s.tag==='none'||s.tag==='mixed')?1:0);
+    if(!pen) return;
+    var take=Math.min(pen,op); op-=take;
+    items.push({p:-take,kind:'step',tag:s.tag,i:s.i,want:pen});
+  });
+  var total=20; items.forEach(function(it){total+=it.p;});
+  if(usedBest && total>10){ items.push({p:10-total,kind:'cap'}); total=10; }
+  var health=14; items.forEach(function(it){ if(it.kind==='ext'||it.kind==='end') health+=it.p; });
+  return {total:total,items:items,health:health,op:op,opBase:base,ev:ev};
+}
+function ecoIndex(f){ var t=0; SP.forEach(function(k){ t+=Math.min(f[k]/TH[k],3); }); return t; }
+/* exhaustive search over all step combinations (order inside a combination does not matter) */
+var _best={};
+function bestFor(task){
+  if(_best[task.id]) return _best[task.id];
+  var ops=[]; SP.forEach(function(k){ ops.push({k:k,d:1}); ops.push({k:k,d:-1}); });
+  var best={total:-1,steps:[],ix:-1}, count=0;
+  function valid(st){
+    var c={}; for(var i=0;i<st.length;i++){ var x=st[i]; c[x.k]=(c[x.k]||0)+x.d; }
+    for(var k in c){ if(task.init[k]+c[k]*INFO[k].unit<0) return false; }
+    var sign={}; for(i=0;i<st.length;i++){ x=st[i]; if(sign[x.k]&&sign[x.k]!==x.d) return false; sign[x.k]=x.d; }
+    return true;
+  }
+  function rec(start,cur){
+    if(valid(cur)){
+      count++;
+      var r=scoreRun(task,cur,false), sc=r.total, ix=ecoIndex(r.ev.final);
+      if(sc>best.total || (sc===best.total && (ix>best.ix+1e-9 || (Math.abs(ix-best.ix)<1e-9 && cur.length<best.steps.length)))) best={total:sc,steps:cur.slice(),ix:ix};
+    } else return;
+    if(cur.length===task.steps) return;
+    for(var i=start;i<ops.length;i++){ cur.push(ops[i]); rec(i,cur); cur.pop(); }
+  }
+  rec(0,[]);
+  best.count=count;
+  _best[task.id]=best; return best;
+}
+/* best single extra step from the current steps */
+function bestNext(task,steps){
+  var ops=[], res=null, cur=scoreRun(task,steps,false).total;
+  SP.forEach(function(k){ [1,-1].forEach(function(d){
+    var st=steps.concat([{k:k,d:d}]);
+    if(applySteps(task.init,st)[k]<0 || (task.init[k]+0===0&&d<0&&applySteps(task.init,steps)[k]<=0)) return;
+    var s=scoreRun(task,st,false);
+    var fin=s.ev.final, hp=s.health;
+    if(!res || s.total>res.total || (s.total===res.total && hp>res.health)) res={k:k,d:d,total:s.total,health:hp};
+  });});
+  if(res) res.gain=res.total-cur;
+  return res;
+}
+
+/* ---------- tasks ---------- */
+var TASKS = [
+  {id:1,init:null,w:1,steps:3,event:'wolf'},
+  {id:2,init:null,w:1,steps:3,event:'frog'},
+  {id:3,init:null,w:.3,steps:4,event:'drought'}
+];
+(function(){
+  function mk(o){ var s={}; SP.forEach(function(k){s[k]=START[k];}); for(var k in o)s[k]=o[k]; return s; }
+  TASKS[0].init=mk({W:0,R:70});
+  TASKS[1].init=mk({F:0,H:60});
+  TASKS[2].init=mk({R:55,H:45});
+})();
+
+/* ---------- food-web building rules ---------- */
+function classifyEdge(a,b){ // a is eaten by b (energy a -> b)
+  if(a===b) return {ok:false,lv:0,why:'same'};
+  if(b==='U') return {ok:true,decomp:true};
+  if(LINKS.indexOf(a+b)>=0) return {ok:true};
+  if(a==='U') return {ok:false,lv:2,why:'fungiEaten'};
+  if(LINKS.indexOf(b+a)>=0) return {ok:false,lv:1,why:'reverse'};
+  if(b==='G') return {ok:false,lv:2,why:'grassEats'};
+  if(a==='G') return {ok:false,lv:2,why:'carnGrass'};
+  if(b==='R'||b==='H') return {ok:false,lv:2,why:'herbMeat'};
+  return {ok:false,lv:1,why:'diet'};
+}
+
+if(false) module.exports={SP:SP,INFO:INFO,START:START,TH:TH,LINKS:LINKS,TASKS:TASKS,simulate:simulate,finalOf:finalOf,lvl:lvl,applySteps:applySteps,evalSteps:evalSteps,scoreRun:scoreRun,bestFor:bestFor,bestNext:bestNext,classifyEdge:classifyEdge,P:P};
+
+/* ================= FEEDBACK + TUTOR (rule engine, no DOM) ================= */
+var AI_ENDPOINT = ''; // e.g. 'https://your-school-proxy.example/api/tutor' (keep API keys on the server, never here)
+
+function L(lang,en,zh){ return lang==='zh'?zh:en; }
+var PLU={G:'grass',R:'rabbits',H:'grasshoppers',F:'frogs',W:'wolves',E:'eagles',U:'fungi'};
+function nm(k,lang){ return lang==='zh'?INFO[k].zh:INFO[k].en; }
+function rn(v){ return v<1?0:Math.round(v); }
+var STATUS={en:['extinct','endangered','healthy'],zh:['絕種','瀕危','健康']};
+function st(k,v,lang){ return STATUS[lang][lvl(k,v)]; }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function stepLabel(s,i,lang,from,to){
+  var u=INFO[s.k].unit, sign=s.d>0?'+':'−';
+  var t=(i!=null?L(lang,'Step ','第 ')+(i+1)+L(lang,': ',' 步：'):'')+sign+u+' '+nm(s.k,lang);
+  if(from!=null) t+=' ('+rn(from)+' → '+rn(to)+')';
+  return t;
+}
+var TAGS={
+  good:{ic:'✅',en:'Helpful',zh:'有幫助',cls:'t-good'},
+  dir:{ic:'↗',en:'Right direction',zh:'方向正確',cls:'t-dir'},
+  mixed:{ic:'⚖️',en:'Trade-off',zh:'有得有失',cls:'t-mix'},
+  none:{ic:'➖',en:'No clear effect',zh:'沒有明顯影響',cls:'t-none'},
+  bad:{ic:'❌',en:'Made it worse',zh:'令情況變差',cls:'t-bad'}
+};
+var REASON={
+  'G+':['Planting grass: herbivores have more food.','補種草：草食動物有更多食物。'],
+  'G-':['Removing grass: herbivores have less food.','移除草：草食動物的食物減少。'],
+  'R+':['More rabbits: wolves and eagles get more food, but more grass is eaten.','加兔：狼和鷹有更多食物，但更多草被吃掉。'],
+  'R-':['Fewer rabbits: less grazing, so grass can recover.','減兔：被吃的草減少，草可以回復。'],
+  'H+':['More grasshoppers: frogs get more food, but more grass is eaten.','加蝗蟲：蛙有更多食物，但更多草被吃掉。'],
+  'H-':['Fewer grasshoppers: less grazing, but frogs have less food.','減蝗蟲：被吃的草減少，但蛙的食物也減少。'],
+  'F+':['More frogs: they control grasshoppers and feed eagles.','加蛙：蛙控制蝗蟲數量，也是鷹的食物。'],
+  'F-':['Fewer frogs: grasshoppers lose a predator; eagles lose food.','減蛙：蝗蟲少了捕食者，鷹少了食物。'],
+  'W+':['Wolves hunt rabbits, keeping their number in check.','狼捕食兔，控制兔的數量。'],
+  'W-':['Fewer wolves: rabbits lose a predator.','減狼：兔少了捕食者。'],
+  'E+':['More eagles: more rabbits and frogs are eaten.','加鷹：更多兔和蛙被吃掉。'],
+  'E-':['Fewer eagles: rabbits and frogs lose a predator.','減鷹：兔和蛙少了捕食者。'],
+  'U+':['More fungi: dead matter is recycled faster, so grass gets more nutrients.','加真菌：遺骸分解得更快，草得到更多養分。'],
+  'U-':['Fewer fungi: nutrients return to the soil more slowly.','減真菌：養分回到泥土的速度變慢。']
+};
+function reason(s,lang){ var r=REASON[s.k+(s.d>0?'+':'-')]; return lang==='zh'?r[1]:r[0]; }
+/* simple effect lines for one evaluated step */
+function effectLines(e,lang){
+  var out=[];
+  e.ups.forEach(function(k){ out.push('🟢 '+nm(k,lang)+L(lang,': ','：')+st(k,e.fb[k],lang)+' → '+st(k,e.fa[k],lang)); });
+  e.downs.forEach(function(k){ out.push('🔴 '+nm(k,lang)+L(lang,': ','：')+st(k,e.fb[k],lang)+' → '+st(k,e.fa[k],lang)); });
+  var shown={}; e.ups.concat(e.downs).forEach(function(k){shown[k]=1;});
+  var nums=e.nums.filter(function(n){return !shown[n.k];});
+  nums.sort(function(a,b){ var pa=(e.imp.indexOf(a.k)>=0||e.wor.indexOf(a.k)>=0)?0:1, pb=(e.imp.indexOf(b.k)>=0||e.wor.indexOf(b.k)>=0)?0:1; return pa-pb || Math.abs(b.a-b.b)/Math.max(b.b,1)-Math.abs(a.a-a.b)/Math.max(a.b,1); });
+  nums.slice(0,3).forEach(function(n){
+    out.push((n.a>n.b?'🔼 ':'🔽 ')+nm(n.k,lang)+L(lang,' at day 30: ',' 30 日後 ')+rn(n.b)+' → '+rn(n.a));
+  });
+  if(!out.length) out.push(L(lang,'Almost no change after 30 days','30 日後幾乎沒有分別'));
+  return out;
+}
+function stepTable(task,steps,lang){
+  if(!steps.length) return '<p class="muted">'+L(lang,'No steps were made.','沒有操作。')+'</p>';
+  var ev=evalSteps(task,steps);
+  var h='<table class="steps"><thead><tr><th>'+L(lang,'Step','步驟')+'</th><th>'+L(lang,'Result','結果')+'</th><th>'+L(lang,'What changed (day 30)','受影響的生物（第 30 日）')+'</th><th>'+L(lang,'Why','科學原因')+'</th></tr></thead><tbody>';
+  ev.steps.forEach(function(e){
+    var t=TAGS[e.tag];
+    h+='<tr><td class="nowrap">'+esc(stepLabel(e.x,e.i,lang,e.from,e.to))+'</td><td><span class="tag '+t.cls+'">'+t.ic+' '+t[lang]+'</span></td><td>'+effectLines(e,lang).map(esc).join('<br>')+'</td><td>'+esc(reason(e.x,lang))+'</td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+/* why is an organism low / extinct, from the 30-day flows */
+function causeOf(task,steps,k,lang){
+  var init=applySteps(task.init,steps), sim=simulate(init,task.w), f=sim.final, fl=sim.flows[k];
+  var s0=init[k], s1=f[k], parts=[];
+  if(s0<1) return L(lang,nm(k,lang)+' was already extinct at the start and was not brought back. Extinct species cannot return by themselves.',nm(k,lang)+'一開始已經絕種，而你沒有重新引入。絕種的生物不會自己回來。');
+  var exDay=-1; for(var d=0;d<sim.series.length;d++){ if(sim.series[d][k]<1){exDay=d;break;} }
+  var eaten=0, eatBy=[]; for(var p in fl.eat){ if(fl.eat[p]>0.5){ eaten+=fl.eat[p]; eatBy.push({p:p,v:fl.eat[p]}); } }
+  eatBy.sort(function(a,b){return b.v-a.v;});
+  if(k==='G'){
+    var g=sim.flows.G;
+    return L(lang,
+      'Grass: '+rn(s0)+' → '+rn(s1)+'. In 30 days it grew about '+rn(g.born)+' clumps but rabbits ate about '+rn(g.eat.R)+' and grasshoppers about '+rn(g.eat.H)+'.'+(task.w<1?' The drought cut its growth to 30%.':''),
+      '草：'+rn(s0)+' → '+rn(s1)+'。30 日內長出約 '+rn(g.born)+' 叢，但兔吃了約 '+rn(g.eat.R)+' 叢、蝗蟲吃了約 '+rn(g.eat.H)+' 叢。'+(task.w<1?'乾旱令草的生長只剩 30%。':''));
+  }
+  var head=L(lang,nm(k,lang)+': '+rn(s0)+' → '+rn(s1)+(exDay>0?' (gone on day '+exDay+')':'')+'. ',nm(k,lang)+'：'+rn(s0)+' → '+rn(s1)+(exDay>0?'（第 '+exDay+' 日消失）':'')+'。');
+  var loss=eaten+fl.died;
+  var nums=L(lang,'In 30 days: about '+rn(fl.born)+' born; ',
+    '30 日內：出生約 '+rn(fl.born)+'；');
+  if(eatBy.length) nums+=eatBy.map(function(e){return L(lang,'eaten by '+PLU[e.p]+' ≈ '+rn(e.v),'被'+nm(e.p,'zh')+'吃 ≈ '+rn(e.v));}).join(L(lang,', ','、'))+L(lang,'; ','；');
+  nums+=L(lang,'died of age or hunger ≈ '+rn(fl.died)+'.','老死或餓死 ≈ '+rn(fl.died)+'。');
+  if(loss>fl.born) nums+=L(lang,' Losses ('+rn(loss)+') were bigger than births ('+rn(fl.born)+').',' 損失（'+rn(loss)+'）多於出生（'+rn(fl.born)+'），所以數量下降。');
+  else nums+=L(lang,' Births were bigger than losses.',' 出生多於損失，所以數量上升。');
+  // food check: compare food eaten with what a well-fed population would eat at the start-of-game grassland
+  var why=[];
+  var foodSrc={R:['G'],H:['G'],F:['H'],W:['R'],E:['R','F']}[k];
+  if(foodSrc){
+    var lowFood=foodSrc.filter(function(x){ return lvl(x,f[x])<2 || f[x]<0.6*init[x]; });
+    if(lowFood.length) why.push(L(lang,'Food ran short: '+lowFood.map(function(x){return nm(x,'en').toLowerCase()+' '+rn(init[x])+' → '+rn(f[x]);}).join(', ')+', so fewer young were born.','食物不足：'+lowFood.map(function(x){return nm(x,'zh')+' '+rn(init[x])+' → '+rn(f[x]);}).join('、')+'，所以出生的數目少了。'));
+  }
+  if(eaten>fl.died && eatBy.length) why.push(L(lang,'Being eaten was the biggest loss (mostly by '+PLU[eatBy[0].p]+').','被捕食是最大的損失（主要被'+nm(eatBy[0].p,'zh')+'吃）。'));
+  return head+nums+(why.length?' '+why.join(' '):'');
+}
+/* which of the student's steps pushed organism k up or down (grouped by organism changed) */
+function stepImpactOn(task,steps,k,lang){
+  var out=[], all=finalOf(applySteps(task.init,steps),task.w)[k], groups={};
+  steps.forEach(function(s,i){ var g=s.k+(s.d>0?'+':'-'); (groups[g]=groups[g]||[]).push(i); });
+  Object.keys(groups).forEach(function(g){
+    var idx=groups[g], s=steps[idx[0]], n=idx.length*INFO[s.k].unit;
+    var wo=steps.filter(function(_,j){return idx.indexOf(j)<0;});
+    var v=finalOf(applySteps(task.init,wo),task.w)[k];
+    var m=Math.max(0.5,0.05*Math.max(v,TH[k]));
+    var which=L(lang,'Your step'+(idx.length>1?'s ':' ')+idx.map(function(i){return i+1;}).join(' & ')+' ('+(s.d>0?'+':'−')+n+' '+nm(s.k,'en').toLowerCase()+')','你的第 '+idx.map(function(i){return i+1;}).join('、')+' 步（'+(s.d>0?'+':'−')+n+' '+nm(s.k,'zh')+'）');
+    if(v-all>=m) out.push(L(lang,which+' lowered '+nm(k,'en').toLowerCase()+': without '+(idx.length>1?'them':'it')+' it would be '+rn(v)+' ('+st(k,v,'en')+') instead of '+rn(all)+' ('+st(k,all,'en')+').',
+      which+'令'+nm(k,'zh')+'減少：不做的話會是 '+rn(v)+'（'+st(k,v,'zh')+'），而不是 '+rn(all)+'（'+st(k,all,'zh')+'）。'));
+    else if(all-v>=m) out.push(L(lang,which+' helped '+nm(k,'en').toLowerCase()+': without '+(idx.length>1?'them':'it')+' it would be only '+rn(v)+' ('+st(k,v,'en')+').',
+      which+'幫助了'+nm(k,'zh')+'：不做的話只會有 '+rn(v)+'（'+st(k,v,'zh')+'）。'));
+  });
+  return out;
+}
+function statusSummary(f,lang){
+  var g=function(l){ var a=SP.filter(function(k){return lvl(k,f[k])===l;}).map(function(k){return nm(k,lang);}); return a.length?a.join(lang==='zh'?'、':', '):L(lang,'none','無'); };
+  return L(lang,'Healthy: '+g(2)+' · Endangered: '+g(1)+' · Extinct: '+g(0),'健康：'+g(2)+'｜瀕危：'+g(1)+'｜絕種：'+g(0));
+}
+function compareTable(fA,fB,labA,labB,lang){
+  var h='<table class="cmp"><thead><tr><th>'+L(lang,'Organism','生物')+'</th><th>'+esc(labA)+'</th><th>'+esc(labB)+'</th></tr></thead><tbody>';
+  SP.forEach(function(k){
+    var a=rn(fA[k]), b=rn(fB[k]); if(Math.abs(fA[k]-fB[k])<0.5 && lvl(k,fA[k])===lvl(k,fB[k])) return;
+    h+='<tr><td>'+nm(k,lang)+'</td><td>'+a+' <small>'+st(k,fA[k],lang)+'</small></td><td>'+b+' <small>'+st(k,fB[k],lang)+'</small></td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+
+/* -------- concepts -------- */
+var CONCEPTS=[
+  {re:/10\s*%|ten percent|百分之十|一成|10 ?percent|energy.*(lost|pass)|能量.*(流失|傳遞|損失)/i,en:'Only about 10% of the energy in one level is passed to the next. The rest is used for living (moving, keeping warm) or lost as heat. That is why there are far more grass clumps than rabbits, and far more rabbits than wolves. In this game: 4 wolves need about 30 rabbits, which need about 240 grass clumps.',zh:'每一個營養級只有約 10% 的能量傳到下一級，其餘用於生活（活動、保持體溫）或以熱散失。所以草比兔多得多，兔又比狼多得多。在遊戲中：4 隻狼要靠約 30 隻兔，而兔要靠約 240 叢草。'},
+  {re:/decompos|分解|fungi|fungus|真菌|mushroom|蘑菇/i,en:'Fungi are decomposers. They break down dead organisms and waste, returning nutrients to the soil. Grass uses these nutrients to grow, so in this model fewer fungi means grass grows more slowly. Nothing in this food web eats fungi.',zh:'真菌是分解者，把死去的生物和排泄物分解，讓養分回到泥土。草利用這些養分生長，所以在模型中真菌少了，草會長得慢。在這個食物網中沒有生物吃真菌。'},
+  {re:/produc|生產者|photosynth|光合/i,en:'Producers (grass) use light energy from the Sun to make food by photosynthesis. They turn light energy into chemical energy, which is passed to every other organism along the food web.',zh:'生產者（草）利用陽光進行光合作用製造食物，把光能轉化為化學能，再沿食物網傳給其他生物。'},
+  {re:/carrying|承載/i,en:'Carrying capacity is the largest population an area can support with its food and space. In a drought the grass grows slowly, so the grassland can only support fewer rabbits and grasshoppers. Too many herbivores eat the grass faster than it grows, and then they starve.',zh:'承載量是一個地方的食物和空間能支持的最大族群數量。乾旱時草長得慢，草原只能養活較少的兔和蝗蟲。草食動物太多，草被吃得比長得快，最後牠們會餓死。'},
+  {re:/cascad|級聯|連鎖/i,en:'A trophic cascade is a chain reaction down the food web. Example: no wolves → rabbits increase → grass is eaten up → grasshoppers lose food → frogs lose food. Changing one organism affects others that it never eats.',zh:'營養級聯是沿食物網向下的連鎖反應。例子：沒有狼 → 兔暴增 → 草被吃光 → 蝗蟲失去食物 → 蛙也失去食物。改變一種生物，會影響牠根本不吃的其他生物。'},
+  {re:/irrevers|不可逆|come back|復活|恢復|回來|return/i,en:'Extinction cannot be undone. When a population drops below 1 there is nobody left to reproduce, so it never recovers by itself. Very small populations (below the minimum viable population) are also at high risk. Only bringing animals in from outside (reintroduction) can bring a species back.',zh:'絕種是不可逆的。族群少於 1 時已沒有個體可以繁殖，所以不會自行恢復。數量太少（低於最小可存活族群）的生物風險也很高。只有從外面重新引入，才可以令物種回來。'},
+  {re:/consumer|消費者|herbivore|carnivore|草食|肉食/i,en:'Consumers cannot make their own food. Herbivores (rabbit, grasshopper) eat producers; carnivores (frog, wolf, eagle) eat other animals.',zh:'消費者不能自己製造食物。草食動物（兔、蝗蟲）吃生產者；肉食動物（蛙、狼、鷹）吃其他動物。'},
+  {re:/food web|食物網|food chain|食物鏈|arrow|箭頭/i,en:'Arrows show the direction of energy flow: from the organism that is eaten to the organism that eats it. Several food chains joined together form a food web.',zh:'箭頭表示能量流向：由被吃的生物指向吃牠的生物。多條食物鏈連在一起就成為食物網。'},
+  {re:/sun|陽光|太陽|light/i,en:'Sunlight is the ultimate source of energy for almost every food web. Producers capture it; all consumers depend on that energy.',zh:'陽光是幾乎所有食物網的最終能量來源。生產者把它固定下來，所有消費者都依賴這些能量。'}
+];
+
+/* -------- parsing -------- */
+var SPEC_RE=[
+  ['U',/真菌|蘑菇|菇|fung|mushroom/ig],['E',/鷹|鹰|eagle|hawk/ig],['W',/狼|wol(f|ves)/ig],['F',/青蛙|蛙|frog/ig],
+  ['H',/蝗蟲|蝗虫|蚱蜢|grasshopper|locust/ig],['R',/兔|rabbit|bunn/ig],['G',/草|grass/ig]
+];
+function findSpecies(q){
+  var t=q.replace(/草食|草原|grassland/ig,function(x){return Array(x.length+1).join('#');}), out=[];
+  SPEC_RE.forEach(function(p){ var m, re=new RegExp(p[1].source,'ig'), hits=[]; while((m=re.exec(t))){ out.push({k:p[0],pos:m.index}); hits.push([m.index,m[0].length]); }
+    hits.forEach(function(h){ t=t.slice(0,h[0])+Array(h[1]+1).join('#')+t.slice(h[0]+h[1]); }); });
+  out.sort(function(a,b){return a.pos-b.pos;});
+  return out;
+}
+var NUMZH={'一':1,'二':2,'兩':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+function stepNo(q){
+  var m=q.match(/第\s*([0-9一二三四五六七八九十])\s*步/)||q.match(/step\s*(\d+)/i);
+  if(!m) return 0; return parseInt(m[1],10)||NUMZH[m[1]]||0;
+}
+function amountIn(q){
+  var m=q.match(/(\d+)\s*(隻|只|叢|個|more|fewer|less)?/i); if(m) return parseInt(m[1],10);
+  m=q.match(/([一二兩两三四五六七八九十])\s*(隻|只|叢|個)/); if(m) return NUMZH[m[1]];
+  return 0;
+}
+var RE={
+  challenge:/你話|你說|你说|但又|但係|但是你|矛盾|唔係話|不是說|點解又|you said|but you|contradict|doesn.?t make sense|that.?s wrong|are you sure|真係|真的嗎/i,
+  skip:/不做|唔做|冇做|沒有做|沒做|無做|刪除|取消|without|skip|didn.?t do|did not do|remove step|no step|undo/i,
+  whatif:/如果|假如|若果|若|要是|what if|if i|what happens if|會點|会点/i,
+  add:/加|增|多|放|引入|補|add|more|increase|introduce|put|bring/i,
+  sub:/減|少|移除|殺|捉|拿走|remove|fewer|less|reduce|decrease|kill|take/i,
+  next:/下一步|點做|怎樣做|怎麼做|應該|點算|如何|點樣|what should|next|hint|how (can|do|should) i|help me|提示|建議|suggest/i,
+  direct:/直接|答案|話我知|告訴我|告诉我|answer|directly|just tell|give me|best step/i,
+  effective:/有效|有冇用|有用|有沒有用|有没有用|幫到|帮到|work|effective|did (it|my|this)|any use|useful|做得點|做得怎/i,
+  why:/為何|為什麼|为什么|為甚麼|點解|点解|why|how come|原因|點會|怎會|怎麼會/i,
+  down:/絕種|滅絕|死光|死晒|下降|減少|變少|少咗|冇晒|沒有了|消失|extinct|die|dying|decreas|declin|drop|fewer|disappear|gone|low/i,
+  up:/上升|增加|增多|變多|多咗|暴增|爆|increase|grow|rise|boom|more/i,
+  will:/會不會|會唔會|会不会|有冇|有沒有|有没有|will there|would there|will (the )?\w+ (be|go|survive|die)|still|仲有|還有|还有/i
+};
+
+/* -------- tutor -------- */
+function tutor(q,ctx){
+  var lang=/[\u3400-\u9fff]/.test(q)?'zh':'en';
+  var task=ctx.task, steps=ctx.steps||[], mem=ctx.mem||{};
+  var sp=findSpecies(q), ks=sp.map(function(s){return s.k;});
+  var cur=finalOf(applySteps(task.init,steps),task.w);
+  var limit=task.steps||Infinity;
+  var main=null;
+  // the organism being asked about: nearest one before the last "decline/increase" word, else the last named, else memory
+  var lastWord=-1, m, re=new RegExp(RE.down.source+'|'+RE.up.source,'ig');
+  while((m=re.exec(q))) lastWord=m.index;
+  if(sp.length){
+    if(lastWord>=0){ var before=sp.filter(function(s){return s.pos<lastWord;}); main=(before.length?before[before.length-1]:sp[0]).k; }
+    else main=sp[sp.length-1].k;
+  } else if(mem.lastK) main=mem.lastK;
+  var res={html:'',lastK:main||mem.lastK||null}, H=[];
+  function P(x){ H.push('<p>'+x+'</p>'); }
+  var n=stepNo(q);
+
+  // 1) challenge -> recheck step by step
+  if(RE.challenge.test(q)){
+    P(L(lang,'Fair question. I re-ran the model for each of your steps separately:','合理的質疑。我把你每一步重新逐一模擬核對：'));
+    H.push(stepTable(task,steps,lang));
+    P(esc(statusSummary(cur,lang)));
+    P(L(lang,'Note: a step is judged with your other organisms\' steps already in place. A step can look useful alone but add nothing once other steps have already solved the problem.','注意：每一步都是在「你其他生物的操作已經做了」的情況下評估。某一步單獨做可能有用，但如果其他步驟已解決問題，它就未必再有額外作用。'));
+    res.html=H.join(''); return res;
+  }
+  // 2) what if step N is not done
+  if(n && (RE.skip.test(q) || RE.whatif.test(q))){
+    if(n>steps.length){ P(L(lang,'You have only made '+steps.length+' step(s), so there is no step '+n+'.','你只做了 '+steps.length+' 步，沒有第 '+n+' 步。')); res.html=H.join(''); return res; }
+    var wo=steps.filter(function(_,j){return j!==n-1;});
+    var fW=finalOf(applySteps(task.init,wo),task.w);
+    var sA=scoreRun(task,steps,false).total, sB=scoreRun(task,wo,false).total;
+    var lab=stepLabel(steps[n-1],n-1,lang);
+    var diff=SP.filter(function(k){return lvl(k,cur[k])!==lvl(k,fW[k]);});
+    if(main && ks.length){ P(L(lang,'Without '+lab.toLowerCase()+': '+nm(main,lang)+' would be '+rn(fW[main])+' ('+st(main,fW[main],lang)+') instead of '+rn(cur[main])+' ('+st(main,cur[main],lang)+').','不做'+lab+'：'+nm(main,lang)+'會是 '+rn(fW[main])+'（'+st(main,fW[main],lang)+'），而現在是 '+rn(cur[main])+'（'+st(main,cur[main],lang)+'）。')); }
+    else if(diff.length) P(L(lang,'Without '+lab.toLowerCase()+', the status changes for: '+diff.map(function(k){return nm(k,'en')+' '+st(k,cur[k],'en')+' → '+st(k,fW[k],'en');}).join(', ')+'.','不做'+lab+'，以下生物的狀態會改變：'+diff.map(function(k){return nm(k,'zh')+' '+st(k,cur[k],'zh')+' → '+st(k,fW[k],'zh');}).join('、')+'。'));
+    else P(L(lang,'Without '+lab.toLowerCase()+', no organism would change status.','不做'+lab+'，所有生物的狀態都不變。'));
+    H.push(compareTable(cur,fW,L(lang,'With the step','有這步'),L(lang,'Without it','沒有這步'),lang));
+    if(task.steps) P(L(lang,'Score: '+sA+' with it, '+sB+' without it.','分數：有這步 '+sA+' 分，沒有這步 '+sB+' 分。'));
+    res.html=H.join(''); return res;
+  }
+  // 3) what if I add / remove an organism
+  if(RE.whatif.test(q) && ks.length && (RE.add.test(q)||RE.sub.test(q))){
+    // the organism being changed = first named after the add/remove word, else first named
+    var addM=q.search(RE.add), subM=q.search(RE.sub);
+    var d=(subM>=0 && (addM<0||subM<addM))?-1:1, actPos=d>0?addM:subM;
+    var tgt=sp.filter(function(s){return s.pos>=actPos;}); var k0=(tgt.length?tgt[0]:sp[0]).k;
+    var amt=amountIn(q), clicks=Math.max(1,amt?Math.round(amt/INFO[k0].unit):1);
+    var extra=[]; for(var c=0;c<clicks;c++) extra.push({k:k0,d:d});
+    var trial=steps.concat(extra), ok=applySteps(task.init,trial)[k0]>=0;
+    var nowVal=applySteps(task.init,steps)[k0];
+    if(d<0 && nowVal<=0){ P(L(lang,nm(k0,lang)+' is already 0, so it cannot be reduced.',nm(k0,lang)+'已經是 0，不能再減少。')); res.html=H.join(''); return res; }
+    var fT=finalOf(applySteps(task.init,trial),task.w);
+    var lab2=(d>0?'+':'−')+(clicks*INFO[k0].unit)+' '+nm(k0,lang);
+    var ask=ks.filter(function(k){return k!==k0;}); var askK=ask.length?ask[ask.length-1]:k0;
+    if(RE.will.test(q)){
+      var gone=lvl(askK,fT[askK])===0;
+      P('<b>'+(gone?L(lang,'Yes.','會。'):L(lang,'No.','不會。'))+'</b> '+L(lang,'With '+lab2+', '+nm(askK,'en').toLowerCase()+' at day 30 would be '+rn(fT[askK])+' ('+st(askK,fT[askK],'en')+'); now it is '+rn(cur[askK])+'.','如果'+lab2+'，'+nm(askK,'zh')+' 30 日後會是 '+rn(fT[askK])+'（'+st(askK,fT[askK],'zh')+'）；現在是 '+rn(cur[askK])+'。'));
+    } else {
+      P(L(lang,'I re-ran 30 days with one more change: '+lab2+'.','我加入多一個改動（'+lab2+'）再模擬 30 日：'));
+    }
+    H.push(compareTable(cur,fT,L(lang,'Now','現在'),L(lang,'With ','如果')+lab2,lang));
+    if(task.steps){ var s1=scoreRun(task,steps,false).total, s2=scoreRun(task,trial,false).total;
+      P(L(lang,'Score would go from '+s1+' to '+s2+'.','分數會由 '+s1+' 變成 '+s2+'。')+(trial.length>limit?' '+L(lang,'(This needs more steps than the task allows — just for exploring.)','（這已超過本關的步數上限，只供探究。）'):'')); }
+    res.lastK=askK; res.html=H.join(''); return res;
+  }
+  // 4) what should I do next
+  if(RE.next.test(q) && !(RE.why.test(q)&&ks.length)){
+    var left=limit-steps.length;
+    if(left<=0){
+      var ev=evalSteps(task,steps), weak=ev.steps.filter(function(e){return e.tag==='none'||e.tag==='bad'||e.tag==='mixed';});
+      P(L(lang,'You have used all '+limit+' steps.','你已用完 '+limit+' 步。')+' '+(weak.length?L(lang,'Try undoing '+stepLabel(weak[0].x,weak[0].i,'en').toLowerCase()+' ('+TAGS[weak[0].tag].en.toLowerCase()+') and use that step on something else.','可以撤銷'+stepLabel(weak[0].x,weak[0].i,'zh')+'（'+TAGS[weak[0].tag].zh+'），把這一步用在其他地方。'):L(lang,'All your steps help. Press Run 30 days to check.','你的每一步都有幫助，按「運行 30 天」看結果。')));
+      res.html=H.join(''); return res;
+    }
+    var bn=bestNext(task,steps), cs=scoreRun(task,steps,false).total;
+    if(!bn || bn.gain<=0){ P(L(lang,'Your plan is already as good as one more step can make it ('+cs+' points). You can run it now.','再加一步也不會令分數更高（現在 '+cs+' 分），可以直接運行。')); res.html=H.join(''); return res; }
+    if(RE.direct.test(q)){
+      P(L(lang,'<b>Best next step: '+(bn.d>0?'+':'−')+INFO[bn.k].unit+' '+nm(bn.k,'en')+'</b>. Score would go from '+cs+' to '+bn.total+'. '+reason(bn,'en'),'<b>最佳下一步：'+(bn.d>0?'+':'−')+INFO[bn.k].unit+' '+nm(bn.k,'zh')+'</b>。分數會由 '+cs+' 變成 '+bn.total+'。'+reason(bn,'zh')));
+    } else {
+      var trouble=SP.filter(function(k){return lvl(k,cur[k])<2;});
+      var lvlName={producer:L(lang,'the producer','生產者'),herbivore:L(lang,'a herbivore','草食動物'),carnivore:L(lang,'a predator','捕食者'),decomposer:L(lang,'the decomposer','分解者')}[INFO[bn.k].role];
+      P(L(lang,'Hint: at the moment '+(trouble.length?trouble.map(function(k){return nm(k,'en').toLowerCase();}).join(', ')+' will be in trouble by day 30.':'everything looks fine.')+' Look for the cause one level away. Try changing '+lvlName+' — think about whether there are too many or too few.','提示：按現時設定，30 日後'+(trouble.length?trouble.map(function(k){return nm(k,'zh');}).join('、')+'會有問題。':'看來沒有大問題。')+'先找出原因在哪一層：試試調整'+lvlName+'，想想牠們是太多還是太少。'));
+      P('<span class="muted">'+L(lang,'Ask "tell me the answer directly" if you want the exact step.','想知道確實的一步，可以問「直接告訴我答案」。')+'</span>');
+    }
+    res.html=H.join(''); return res;
+  }
+  // 5) why did X decline / go extinct / increase
+  if(RE.why.test(q) && main){
+    if(/絕種|滅絕|死光|死晒|冇晒|extinct/i.test(q) && lvl(main,cur[main])>0) P('<b>'+L(lang,'Check first: '+nm(main,'en').toLowerCase()+' did not go extinct — '+rn(cur[main])+' are left on day 30 ('+st(main,cur[main],'en')+').','先核對：'+nm(main,'zh')+'其實未絕種，第 30 日還有 '+rn(cur[main])+'（'+st(main,cur[main],'zh')+'）。')+'</b>');
+    P(esc(causeOf(task,steps,main,lang)));
+    var imp=stepImpactOn(task,steps,main,lang); imp.forEach(function(x){P(esc(x));});
+    // address the student's own reasoning about predators
+    var predOf={R:['W','E'],H:['F'],F:['E']}[main]||[];
+    var addedPred=steps.filter(function(s){return predOf.indexOf(s.k)>=0 && s.d>0;});
+    if(addedPred.length && lvl(main,cur[main])<2) P(L(lang,'Adding a predator to control '+PLU[main]+' works only when there are too many of them. When food is already short (as in a drought), extra predators push a weak population over the edge.','用捕食者控制'+nm(main,'zh')+'，只適用於牠們太多的時候。如果食物本身已經不足（例如乾旱），再加捕食者會令本已虛弱的族群更快崩潰。'));
+    if(lvl(main,cur[main])===0) P('<span class="muted">'+L(lang,'Remember: once a population drops below 1 it is extinct and cannot recover by itself.','記住：族群一旦少於 1 就是絕種，不會自行恢復。')+'</span>');
+    if(!steps.length) P('<span class="muted">'+L(lang,'(You have not made any steps yet, so this is what happens if you do nothing.)','（你仍未作任何操作，以上是「甚麼都不做」的結果。）')+'</span>');
+    res.html=H.join(''); return res;
+  }
+  // 6) were my steps effective
+  if(RE.effective.test(q)){
+    if(!steps.length){ P(L(lang,'You have not made any steps yet.','你仍未作任何操作。')); res.html=H.join(''); return res; }
+    H.push(stepTable(task,steps,lang)); P(esc(statusSummary(cur,lang)));
+    res.html=H.join(''); return res;
+  }
+  // 7) concepts
+  for(var i=0;i<CONCEPTS.length;i++){ if(CONCEPTS[i].re.test(q)){ P(esc(CONCEPTS[i][lang])); res.html=H.join(''); return res; } }
+  // 8) a named organism with no clear question -> explain its situation
+  if(main){ P(esc(causeOf(task,steps,main,lang))); stepImpactOn(task,steps,main,lang).forEach(function(x){P(esc(x));}); res.html=H.join(''); return res; }
+  // fallback
+  P(esc(statusSummary(cur,lang)));
+  P(L(lang,'You can ask me things like: "Why did the frogs go extinct?", "Did my steps work?", "What if I skip step 2?", "What if I add 2 more wolves?", "What should I do next?", or "What is a trophic cascade?"','你可以問我：「點解蛙會絕種？」「我的操作有效嗎？」「如果第 2 步不做會點？」「如果再加 2 隻狼會點？」「下一步應該點做？」或「甚麼是營養級聯？」'));
+  res.html=H.join(''); return res;
+}
+if(typeof module!=='undefined'){ module.exports.tutor=tutor; module.exports.stepTable=stepTable; module.exports.causeOf=causeOf; module.exports.TAGS=TAGS; module.exports.reason=reason; module.exports.effectLines=effectLines; module.exports.stepLabel=stepLabel; module.exports.statusSummary=statusSummary; }
+
+/* ================= CARTOON ART (hand-built SVG, 120x120 box centred on 0,0) ================= */
+var EYE=function(x,y,r){ r=r||4.2; return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#20241f"/><circle cx="'+(x+r*.35)+'" cy="'+(y-r*.4)+'" r="'+(r*.38)+'" fill="#fff"/>'; };
+var XEYE=function(x,y,r){ r=r||4.6; return '<path d="M'+(x-r)+' '+(y-r)+'L'+(x+r)+' '+(y+r)+'M'+(x+r)+' '+(y-r)+'L'+(x-r)+' '+(y+r)+'" stroke="#20241f" stroke-width="2.6" stroke-linecap="round"/>'; };
+function eyes(pts,r){ return '<g class="eyes">'+pts.map(function(p){return EYE(p[0],p[1],r);}).join('')+'</g><g class="xeyes">'+pts.map(function(p){return XEYE(p[0],p[1],r?r+.6:null);}).join('')+'</g>'; }
+var OL='stroke="#3b2f25" stroke-width="2.2" stroke-linejoin="round"';
+var ART={
+G:function(){ return ''+
+ '<ellipse cx="0" cy="44" rx="48" ry="8" fill="#3b2f25" opacity=".12"/>'+
+ '<path d="M-38 40 C-44 12 -36 -12 -28 -28 C-26 -6 -22 18 -18 40Z" fill="#6cb24c" '+OL+'/>'+
+ '<path d="M-20 40 C-24 2 -14 -30 -2 -48 C-6 -18 -2 12 2 40Z" fill="#82c45e" '+OL+'/>'+
+ '<path d="M30 40 C34 14 40 -6 48 -16 C44 6 40 24 40 40Z" fill="#6cb24c" '+OL+'/>'+
+ '<path d="M2 40 C6 0 16 -24 30 -38 C22 -8 18 18 18 40Z" fill="#5a9e3e" '+OL+'/>'+
+ '<g class="sway2"><path d="M-30 -24 L-30 -40" stroke="#4a7d33" stroke-width="2"/><circle cx="-30" cy="-44" r="6" fill="#ffd45c" '+OL+'/><circle cx="-30" cy="-44" r="2.2" fill="#e0703c"/></g>'+
+ '<path d="M-42 42 Q0 4 42 42Z" fill="#76bb55" '+OL+'/>'+
+ eyes([[-10,28],[10,28]],3.6)+
+ '<path d="M-5 35 Q0 39 5 35" fill="none" stroke="#20241f" stroke-width="2" stroke-linecap="round"/>'+
+ '<circle cx="-18" cy="34" r="3.4" fill="#f29a9a" opacity=".6"/><circle cx="18" cy="34" r="3.4" fill="#f29a9a" opacity=".6"/>';
+},
+R:function(){ return ''+
+ '<ellipse cx="2" cy="48" rx="38" ry="7" fill="#3b2f25" opacity=".12"/>'+
+ '<g class="ear"><ellipse cx="-16" cy="-34" rx="8.5" ry="25" transform="rotate(-10 -16 -34)" fill="#e8d6bd" '+OL+'/><ellipse cx="-16" cy="-32" rx="3.8" ry="17" transform="rotate(-10 -16 -32)" fill="#f3b3bd"/></g>'+
+ '<ellipse cx="6" cy="-36" rx="8.5" ry="25" transform="rotate(12 6 -36)" fill="#e8d6bd" '+OL+'/><ellipse cx="6" cy="-34" rx="3.8" ry="17" transform="rotate(12 6 -34)" fill="#f3b3bd"/>'+
+ '<ellipse cx="10" cy="26" rx="32" ry="22" fill="#e8d6bd" '+OL+'/>'+
+ '<circle cx="40" cy="22" r="9" fill="#fff" '+OL+'/>'+
+ '<ellipse cx="-8" cy="44" rx="11" ry="5.5" fill="#f6ecdc" '+OL+'/><ellipse cx="22" cy="44" rx="11" ry="5.5" fill="#f6ecdc" '+OL+'/>'+
+ '<circle cx="-6" cy="2" r="24" fill="#efe1c9" '+OL+'/>'+
+ eyes([[-15,-2],[3,-2]],3.8)+
+ '<path d="M-9 8 L-3 8 L-6 12Z" fill="#e7798d"/>'+
+ '<path d="M-6 12 Q-10 17 -13 14 M-6 12 Q-2 17 1 14" fill="none" stroke="#20241f" stroke-width="1.8" stroke-linecap="round"/>'+
+ '<circle cx="-22" cy="9" r="4" fill="#f29a9a" opacity=".55"/><circle cx="10" cy="9" r="4" fill="#f29a9a" opacity=".55"/>';
+},
+H:function(){ return ''+
+ '<ellipse cx="0" cy="40" rx="46" ry="6" fill="#3b2f25" opacity=".12"/>'+
+ '<path d="M-6 6 L-20 -40" stroke="#3b2f25" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M-12 6 L-38 -34" stroke="#3b2f25" stroke-width="2.2" stroke-linecap="round" fill="none"/>'+
+ '<circle cx="-20" cy="-40" r="3" fill="#3b2f25"/><circle cx="-38" cy="-34" r="3" fill="#3b2f25"/>'+
+ '<path d="M-2 14 C10 -6 36 -8 50 4 C38 6 20 12 -2 14Z" fill="#a9cf54" '+OL+' opacity=".95"/>'+
+ '<path d="M2 24 L18 40 M16 24 L30 40 M-12 26 L-18 40" stroke="#3b2f25" stroke-width="2.4" stroke-linecap="round"/>'+
+ '<ellipse cx="14" cy="16" rx="36" ry="13" fill="#9cc43c" '+OL+'/>'+
+ '<path d="M22 6 C30 6 40 10 46 16" stroke="#6f9a24" stroke-width="2" fill="none"/>'+
+ '<path d="M10 14 L34 -14 L50 34" fill="none" stroke="#3b2f25" stroke-width="2.2" stroke-linejoin="round"/>'+
+ '<path d="M10 14 L34 -14 L48 34" fill="none" stroke="#8ab832" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>'+
+ '<circle cx="-22" cy="10" r="17" fill="#b4d65a" '+OL+'/>'+
+ '<g class="eyes"><circle cx="-26" cy="6" r="7.5" fill="#fff" '+OL+'/>'+EYE(-25,6,3.8)+'</g><g class="xeyes">'+XEYE(-25,6,4.6)+'</g>'+
+ '<path d="M-34 18 Q-28 22 -22 19" fill="none" stroke="#20241f" stroke-width="1.8" stroke-linecap="round"/>';
+},
+F:function(){ return ''+
+ '<ellipse cx="0" cy="44" rx="46" ry="7" fill="#3b2f25" opacity=".12"/>'+
+ '<path d="M-40 40 C-50 28 -36 20 -26 26 M40 40 C50 28 36 20 26 26" fill="#4ea164" '+OL+'/>'+
+ '<ellipse cx="0" cy="16" rx="40" ry="28" fill="#5bb873" '+OL+'/>'+
+ '<ellipse cx="0" cy="24" rx="24" ry="16" fill="#cfe9b6"/>'+
+ '<circle cx="-18" cy="-12" r="14" fill="#5bb873" '+OL+'/><circle cx="18" cy="-12" r="14" fill="#5bb873" '+OL+'/>'+
+ '<g class="eyes"><circle cx="-18" cy="-13" r="9" fill="#fff"/><circle cx="18" cy="-13" r="9" fill="#fff"/>'+EYE(-17,-13,4.6)+EYE(19,-13,4.6)+'</g><g class="xeyes"><circle cx="-18" cy="-13" r="9" fill="#e9eee6"/><circle cx="18" cy="-13" r="9" fill="#e9eee6"/>'+XEYE(-18,-13,5)+XEYE(18,-13,5)+'</g>'+
+ '<path d="M-20 8 Q0 22 20 8" fill="none" stroke="#20241f" stroke-width="2.4" stroke-linecap="round"/>'+
+ '<circle cx="-27" cy="6" r="4" fill="#f29a9a" opacity=".55"/><circle cx="27" cy="6" r="4" fill="#f29a9a" opacity=".55"/>'+
+ '<path d="M-22 44 l-6 -4 m6 4 l0 -7 m0 7 l6 -4 M22 44 l-6 -4 m6 4 l0 -7 m0 7 l6 -4" stroke="#3b2f25" stroke-width="2" stroke-linecap="round"/>';
+},
+W:function(){ return ''+
+ '<ellipse cx="4" cy="48" rx="44" ry="7" fill="#3b2f25" opacity=".12"/>'+
+ '<path d="M30 20 C52 10 56 -6 50 -14 C58 0 58 22 38 32Z" fill="#8d97a8" '+OL+'/>'+
+ '<ellipse cx="14" cy="24" rx="32" ry="20" fill="#8d97a8" '+OL+'/>'+
+ '<path d="M-8 34 L-10 48 M6 38 L6 48 M24 38 L26 48 M36 32 L40 46" stroke="#3b2f25" stroke-width="5" stroke-linecap="round"/>'+
+ '<path d="M-8 34 L-10 47 M6 38 L6 47 M24 38 L26 47 M36 32 L40 45" stroke="#8d97a8" stroke-width="2.6" stroke-linecap="round"/>'+
+ '<path d="M-36 -30 L-26 -4 L-44 -6Z" fill="#7b8596" '+OL+'/><path d="M2 -32 L-4 -4 L14 -8Z" fill="#7b8596" '+OL+'/>'+
+ '<path d="M-34 -24 L-29 -8 L-38 -9Z M0 -24 L-3 -8 L7 -10Z" fill="#e7b7a5"/>'+
+ '<path d="M-44 -4 C-46 -22 -2 -24 4 -6 C10 10 2 22 -10 24 C-22 26 -42 18 -44 -4Z" fill="#9aa4b4" '+OL+'/>'+
+ '<path d="M-24 6 C-34 6 -50 10 -50 18 C-48 26 -30 26 -20 22Z" fill="#e6e9ee" '+OL+'/>'+
+ '<ellipse cx="-49" cy="15" rx="4.5" ry="3.6" fill="#20241f"/>'+
+ '<path d="M-30 24 Q-24 28 -18 24" fill="none" stroke="#20241f" stroke-width="1.8" stroke-linecap="round"/>'+
+ '<path d="M-14 -4 L-4 -8" stroke="#20241f" stroke-width="2" stroke-linecap="round"/><path d="M-34 -6 L-26 -4" stroke="#20241f" stroke-width="2" stroke-linecap="round"/>'+
+ eyes([[-30,2],[-10,0]],3.8);
+},
+E:function(){ return ''+
+ '<g class="wingL"><path d="M-10 4 C-30 -20 -56 -22 -60 -8 C-50 -10 -44 -4 -48 2 C-40 0 -36 6 -40 12 C-30 10 -20 12 -10 16Z" fill="#9b5a2e" '+OL+'/></g>'+
+ '<g class="wingR"><path d="M10 4 C30 -20 56 -22 60 -8 C50 -10 44 -4 48 2 C40 0 36 6 40 12 C30 10 20 12 10 16Z" fill="#9b5a2e" '+OL+'/></g>'+
+ '<path d="M-10 34 L-14 50 L0 44 L14 50 L10 34Z" fill="#f4efe6" '+OL+'/>'+
+ '<ellipse cx="0" cy="18" rx="20" ry="24" fill="#a8622f" '+OL+'/>'+
+ '<path d="M-6 40 l-3 8 m3 -8 l0 8 M6 40 l3 8 m-3 -8 l0 8" stroke="#e8a92e" stroke-width="2.6" stroke-linecap="round"/>'+
+ '<circle cx="0" cy="-14" r="19" fill="#f8f5ee" '+OL+'/>'+
+ '<path d="M-4 -8 C2 -10 10 -6 10 0 C8 4 4 2 2 0 C0 -2 -4 -4 -4 -8Z" fill="#f2b632" '+OL+'/>'+
+ '<path d="M-16 -22 L-4 -18 M16 -22 L4 -18" stroke="#20241f" stroke-width="2.2" stroke-linecap="round"/>'+
+ eyes([[-8,-14],[8,-14]],3.6);
+},
+U:function(){ return ''+
+ '<ellipse cx="0" cy="46" rx="46" ry="7" fill="#3b2f25" opacity=".12"/>'+
+ '<path d="M24 46 L26 22 L40 22 L40 46Z" fill="#f4ead2" '+OL+'/>'+
+ '<path d="M14 24 C14 6 50 6 52 24Z" fill="#e1a04b" '+OL+'/>'+
+ '<circle cx="28" cy="15" r="3" fill="#fff4dd"/><circle cx="40" cy="17" r="2.4" fill="#fff4dd"/>'+
+ '<path d="M-18 46 C-20 30 -18 14 -16 2 L10 2 C12 14 14 30 12 46Z" fill="#f6eedb" '+OL+'/>'+
+ '<path d="M-42 6 C-42 -34 36 -34 36 6 C24 12 -30 12 -42 6Z" fill="#d6465b" '+OL+'/>'+
+ '<circle cx="-22" cy="-12" r="6" fill="#fff6ef"/><circle cx="2" cy="-20" r="5" fill="#fff6ef"/><circle cx="20" cy="-6" r="4.5" fill="#fff6ef"/><circle cx="-6" cy="-2" r="3.5" fill="#fff6ef"/>'+
+ eyes([[-9,22],[5,22]],3.4)+
+ '<path d="M-6 30 Q-2 34 2 30" fill="none" stroke="#20241f" stroke-width="1.8" stroke-linecap="round"/>'+
+ '<circle cx="-14" cy="28" r="3" fill="#f29a9a" opacity=".55"/><circle cx="10" cy="28" r="3" fill="#f29a9a" opacity=".55"/>';
+}
+};
+function owlSVG(){ return '<svg viewBox="0 0 90 90" class="owl" aria-hidden="true"><ellipse cx="45" cy="56" rx="30" ry="30" fill="#8a6a4a" '+OL+'/><ellipse cx="45" cy="62" rx="19" ry="20" fill="#e9d8b8"/><path d="M18 34 L22 14 L34 28Z M72 34 L68 14 L56 28Z" fill="#8a6a4a" '+OL+'/><circle cx="33" cy="42" r="12" fill="#fff" '+OL+'/><circle cx="57" cy="42" r="12" fill="#fff" '+OL+'/>'+EYE(34,43,5)+EYE(56,43,5)+'<path d="M45 48 L41 54 L49 54Z" fill="#f2b632" '+OL+'/><path d="M22 36 C24 32 30 30 34 30 M68 36 C66 32 60 30 56 30" stroke="#3b2f25" stroke-width="2" fill="none"/><path d="M28 30 L62 30 L58 22 L32 22Z" fill="#2f5d3a"/><rect x="24" y="28" width="42" height="4" rx="2" fill="#2f5d3a"/><path d="M62 30 L70 40" stroke="#e8a92e" stroke-width="2.4"/><circle cx="70" cy="41" r="2.6" fill="#e8a92e"/></svg>'; }
+function critter(k,w){ return '<svg viewBox="-62 -62 124 124" width="'+(w||90)+'" height="'+(w||90)+'" aria-hidden="true"><g class="org">'+ART[k]()+'</g></svg>'; }
+
+/* ================= UI CORE: settings, i18n, storage, router ================= */
+var SCHOOL_NAME = '浸信會呂明才中學 科學科';   // change the school name on the certificate here
+var GAME_VERSION = 'FW6';
+
+/* ---- safe storage: localStorage with in-memory fallback (sandboxed iframes may throw) ---- */
+var Store=(function(){
+  var mem={}, ok=false;
+  try{ var k='__fw_t'; window.localStorage.setItem(k,'1'); window.localStorage.removeItem(k); ok=true; }catch(e){ ok=false; }
+  return {
+    get:function(k,def){ try{ var v=ok?window.localStorage.getItem(k):mem[k]; if(v==null) return def; return JSON.parse(v); }catch(e){ try{ return mem[k]!=null?JSON.parse(mem[k]):def; }catch(e2){ return def; } } },
+    set:function(k,v){ var s=JSON.stringify(v); mem[k]=s; if(ok){ try{ window.localStorage.setItem(k,s); }catch(e){ ok=false; } } },
+    persistent:function(){ return ok; }
+  };
+})();
+
+/* ---- i18n ---- */
+var T={
+  appName:['Grassland Food Web','草原食物網'],
+  tagline:['A food web simulator for S2 science','中二科學 · 食物網模擬器'],
+  nickname:['Your nickname','你的暱稱'],
+  start:['Start','開始'],
+  needName:['Please type a nickname (1–16 characters).','請輸入暱稱（1–16 個字）。'],
+  map:['Map','地圖'], build:['Build','建網'], t1:['Mission 1','任務 1'], t2:['Mission 2','任務 2'], t3:['Mission 3','任務 3'], lab:['Lab & Quiz','實驗室＋測驗'], cert:['Certificate','證書'],
+  soundOn:['Sound on','音效開'], soundOff:['Sound off','音效關'],
+  total:['Total','總分'], best:['Best','最佳'], tries:['Tries','嘗試'], notYet:['Not tried','未嘗試'],
+  switchUser:['Switch player','切換玩家'],
+  hello:['Welcome, {0}','歡迎，{0}'],
+  mapIntro:['Pick any level. You can play them in any order and retry as often as you like — your best score counts.','任選關卡，次序不限，可以無限次重試，只計最佳分。'],
+  lvBuildT:['Build the food web','建立食物網'], lvBuildD:['Drag arrows to show who eats whom.','拖拉箭頭，表示誰吃誰。'],
+  lvT1T:['The wolves are gone','狼消失了'], lvT1D:['Rabbits are taking over. 3 steps to fix it.','兔子越來越多，用 3 步解決。'],
+  lvT2T:['Pesticide disaster','農藥災難'], lvT2D:['All frogs died. 3 steps to fix it.','蛙全部死亡，用 3 步解決。'],
+  lvT3T:['The long drought','大旱'], lvT3D:['Grass grows slowly. 4 steps to fix it.','草長得很慢，用 4 步解決。'],
+  lvLabT:['Lab and research quiz','實驗室＋研究測驗'], lvLabD:['Experiment freely, then take the quiz.','自由實驗，然後完成測驗。'],
+  lvCertT:['Certificate','證書'], lvCertD:['See your award and score code.','查看獎項和成績碼。'],
+  level:['Level','關卡'], outOf:['/ 20','/ 20'],
+  badges:['Badges','徽章'], leaderboard:['Leaderboard (this device)','排行榜（本機）'], noScores:['No scores yet.','暫時未有成績。'],
+  memoryOnly:['Note: this browser blocks saving, so progress will be lost when the page closes.','注意：此瀏覽器不允許儲存，關閉頁面後進度會消失。'],
+  owl:['Dr Owl','貓頭鷹博士'],
+  // build
+  buildTitle:['Build the food web','建立食物網'],
+  buildHow:['Press and hold on an organism, then drag to the organism that eats it. Arrows show the direction of energy flow: from the eaten to the eater.','按住一種生物，拖到吃牠的生物。箭頭表示能量流向：由被吃者指向食者。'],
+  buildFungi:['Fungi break down every dead organism. You only need to connect at least one arrow to the fungi — the rest will be added for you.','真菌分解所有死去的生物。你只需最少連一條箭頭到真菌，其餘會自動補齊。'],
+  tapAlt:['Tip: you can also tap one organism, then tap the one that eats it.','提示：也可以先點被吃者，再點食者。'],
+  hearts:['Tries left','剩餘機會'], links:['Feeding links','食物關係'], decompLink:['At least one arrow to fungi','最少一條箭頭到真菌'],
+  showDecomp:['Show full decomposition paths','顯示完整分解路徑'],
+  retryBuild:['Retry (keep best)','重試（保留最佳分）'],
+  buildStart:['Start by dragging from the grass to an animal that eats grass.','先由草拖到一種吃草的動物。'],
+  already:['That arrow is already there.','這條箭頭已經畫了。'],
+  same:['Drag to a different organism.','請拖到另一種生物。'],
+  minus1:['basic','基本'], minus2:['serious','嚴重'],
+  buildDone:['Food web complete','食物網完成'],
+  whyWeb:['Why a web, not a chain?','為何是「網」而不是「鏈」？'],
+  whyWebText:['Grass feeds both rabbits and grasshoppers, and eagles eat both rabbits and frogs. Several food chains cross and join, so together they form a web. In a web, if one food source drops, many consumers can switch to another — that makes the ecosystem more stable than a single chain.','草同時養活兔和蝗蟲，鷹同時吃兔和蛙。幾條食物鏈互相交叉，合起來就成為網。在食物網中，一種食物減少時，消費者可以轉吃其他食物，所以比單一食物鏈穩定。'],
+  decompNote:['About decomposers: every organism is broken down by fungi after death, so there are really 6 orange arrows. The game draws only short orange tips to keep the picture clear.','關於分解者：所有生物死後都會被真菌分解，所以其實有 6 條橙色箭頭。為免畫面太亂，只畫出短橙色箭咀。'],
+  breakdown:['Score breakdown','得分明細'], noMistake:['No mistakes — perfect!','零失誤！'],
+  demoCap:['The answer was shown, so this round counts for at most 5 points.','已顯示答案，本次最多只計 5 分。'],
+  lastTime:['Last time','上一次'], thisTime:['This time','這一次'], mistakes:['mistakes','個錯誤'],
+  goT1:['Go to Mission 1','進入任務 1'],
+  // task
+  steps:['Steps','步驟'], stepsLeft:['{0} of {1} steps used','已用 {0} / {1} 步'],
+  perClick:['per click','每按一次'],
+  undo:['Undo','撤銷'], reset:['Reset','重設'], run:['Run 30 days','運行 30 天'], preview:['Preview result','預覽結果'], showBest:['Show best answer','看最佳答案'],
+  previewNote:['Preview only — not scored.','只供預覽，不計分。'],
+  maxPossible:['Highest possible in this mission: {0} points','本關最高可得 {0} 分'],
+  calculating:['Checking every combination…','正在窮舉所有組合…'],
+  bestAns:['Best answer','最佳答案'], bestNote:['Viewing the best answer caps this attempt at 10 points.','看過最佳答案，本次最高只計 10 分。'],
+  applyRun:['Apply and run','套用並運行'],
+  noSteps:['No steps yet. Use the − / + buttons under each organism.','未有操作。請使用每種生物下方的 − / + 按鈕。'],
+  limitReached:['You have used all your steps. Undo one to change your plan.','步數已用完。可以先撤銷再修改。'],
+  cantMinus:['There are none left to remove.','已經沒有可以減少的數量。'],
+  hint:['Direction hint','方向提示'],
+  chartTitle:['Population over 30 days','30 天族群變化'],
+  xAxis:['Time (days)','時間（日）'], yAxis:['Number of individuals (grass: clumps)','數量（個體數；草以草叢計）'],
+  legendTip:['Click a legend item to hide it; the scale adjusts.','點選圖例可隱藏該線，刻度會自動調整。'],
+  day:['Day {0}','第 {0} 日'],
+  result:['Result','結果'], score:['Score','得分'],
+  tryAgain:['Try again (keep best)','重試（保留最佳分）'], nextLevel:['Next level','下一關'],
+  formula:['Working','計算'],
+  health:['Health points','健康分'], opPts:['Operation points','操作分'],
+  stepFb:['Feedback on each step','每一步的回饋'],
+  goodPts:['👍 What went well','👍 做得好的地方'], improve:['🔧 What to improve','🔧 可以改進的地方'], stillBad:['🔍 Organisms still in trouble','🔍 仍然有問題的生物'],
+  whyNotFull:['Why not full marks?','為何未能拿滿分？'], fullMarks:['Full marks for this mission. Well done.','本關滿分，做得好。'],
+  compare:['Compared with last time','與上次比較'],
+  ask:['Ask the tutor','問助教'], askPh:['Ask about your results, e.g. Why did the frogs die?','就你的結果發問，例如：點解蛙會死？'], askBtn:['Ask','發問'],
+  healthy:['healthy','健康'], endangered:['endangered','瀕危'], extinct:['extinct','絕種'],
+  // lab
+  labTitle:['The Lab','實驗室'], labIntro:['No step limit and no score. Make a prediction, change the grassland, run 30 days and check.','不限步數、不計分。先預測，再改變草原，運行 30 天驗證。'],
+  drought:['Drought (grass grows at 30%)','乾旱（草生長只有 30%）'],
+  predict:['My prediction','我的預測'], willInc:['will increase','會增加'], willDec:['will decrease','會減少'], willExt:['will go extinct','會絕種'], willSame:['will stay about the same','大致不變'],
+  predRight:['Your prediction was right.','你的預測正確。'], predWrong:['Your prediction did not match. Look at the graph to see why.','預測與結果不同，看看圖表找出原因。'],
+  presets:['Quick experiments','快速實驗'], removeX:['Remove all {0}','移除所有{0}'], resetLab:['Back to normal','回復正常'],
+  quizTitle:['Research Quiz','研究測驗'], quizNote:['Auto-marked by keywords (English or Chinese). For reference only — your teacher may re-check.','以關鍵字自動評分（中英文皆可），僅供參考，老師可複核。'],
+  submit:['Submit answers','提交答案'], q4lock:['Locked: in the Lab, remove one animal and run 30 days to unlock Q4.','未解鎖：請先在實驗室移除一種動物並運行 30 天。'],
+  yourExp:['Your experiment','你的實驗數據'],
+  rank0:['Intern','實習生'], rank1:['Assistant Researcher','助理研究員'], rank2:['Ecologist','生態學家'],
+  energyBar:['Knowledge energy','知識能量'],
+  quizScore:['{0} / 7 marks = {1} / 20','{0} / 7 分 = {1} / 20'],
+  refAns:['Reference answer','參考答案'],
+  // cert
+  certTitle:['Your certificate','你的證書'], download:['Download PNG','下載 PNG'], print:['Print / Save as PDF','列印／另存 PDF'],
+  dlFail:['Download is blocked here. Right-click the certificate and choose “Save image as…” (on a phone, press and hold the image).','此環境不能直接下載。請在證書上按右鍵選「另存圖片」（手機請長按圖片）。'],
+  scoreCode:['Score code for your teacher','交給老師的成績碼'], copy:['Copy','複製'], copied:['Copied','已複製'],
+  copyFail:['Select the code and copy it manually.','請手動選取並複製成績碼。'],
+  teacher:['Teacher: check a score code','老師：核對成績碼'], check:['Check','核對'], codeOk:['Valid code','成績碼有效'], codeBad:['This code is not valid (it may have been edited).','成績碼無效（可能被修改過）。'],
+  gold:['Gold Award','金獎'], silver:['Silver Award','銀獎'], bronze:['Bronze Award','銅獎'], merit:['Participation Award','參與獎'],
+  certErr:['The certificate picture could not be drawn in this browser, but your scores below are safe.','此瀏覽器未能繪畫證書圖片，但下方的成績不受影響。'],
+  scoresHead:['Scores','各項得分'],
+  awardRule:['Gold ≥ 85 · Silver ≥ 70 · Bronze ≥ 50 · Participation below 50 (total 100 = Build 20 + Missions 3 × 20 + Quiz 20)','金獎 ≥ 85｜銀獎 ≥ 70｜銅獎 ≥ 50｜50 以下為參與獎（總分 100 = 建網 20 + 任務 3 × 20 + 測驗 20）']
+};
+var S={lang:Store.get('fw_lang','en'), sound:Store.get('fw_sound',true), player:null, prog:null, view:'login', arg:null};
+function t(k){ var v=T[k]; var s=v?(S.lang==='zh'?v[1]:v[0]):k; for(var i=1;i<arguments.length;i++) s=s.split('{'+(i-1)+'}').join(arguments[i]); return s; }
+function LL(en,zh){ return S.lang==='zh'?zh:en; }
+function $(id){ return document.getElementById(id); }
+function h(s){ return esc(s); }
+
+/* ---- progress ---- */
+function blankProg(){ return {build:{best:0,attempts:0,hist:[]},tasks:{1:{best:0,attempts:0,hist:[]},2:{best:0,attempts:0,hist:[]},3:{best:0,attempts:0,hist:[]}},quiz:{best:0,raw:0,attempts:0,ans:null},lab:{runs:0,exp:null,pred:0},badges:{}}; }
+function loadPlayer(name){
+  S.player=name; var p=Store.get('fw_p_'+name,null);
+  var b=blankProg(); if(p){ for(var k in b){ if(p[k]==null) p[k]=b[k]; } } S.prog=p||b;
+  Store.set('fw_last',name);
+}
+function save(){ if(S.player){ Store.set('fw_p_'+S.player,S.prog); } try{ updateLeaderboard(); }catch(e){} }
+function totals(){
+  var p=S.prog; if(!p) return {b:0,t1:0,t2:0,t3:0,q:0,total:0};
+  var o={b:p.build.best||0,t1:p.tasks[1].best||0,t2:p.tasks[2].best||0,t3:p.tasks[3].best||0,q:p.quiz.best||0};
+  o.total=o.b+o.t1+o.t2+o.t3+o.q; return o;
+}
+function award(total){ return total>=85?'gold':total>=70?'silver':total>=50?'bronze':'merit'; }
+function starsOf(s){ return s>=18?3:s>=14?2:s>=10?1:0; }
+function starsHTML(s,tried){ var n=tried?starsOf(s):0, o='<span class="stars" aria-label="'+n+' stars">'; for(var i=0;i<3;i++) o+=i<n?'★':'<span class="off">★</span>'; return o+'</span>'; }
+function updateLeaderboard(){
+  var lb=Store.get('fw_lb',[]); if(!Array.isArray(lb)) lb=[];
+  var tt=totals(), found=false;
+  lb.forEach(function(e){ if(e.name===S.player){ e.total=tt.total; e.date=today(); found=true; } });
+  if(!found) lb.push({name:S.player,total:tt.total,date:today()});
+  lb.sort(function(a,b){return b.total-a.total;}); Store.set('fw_lb',lb.slice(0,50));
+}
+function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+
+/* ---- badges ---- */
+var BADGES=[
+  {id:'web',en:'Web builder',zh:'食物網建築師',m:'W'},
+  {id:'flawless',en:'Flawless web',zh:'零失誤',m:'0'},
+  {id:'rescue',en:'Ecosystem rescuer (18+)',zh:'生態救援（18 分以上）',m:'R'},
+  {id:'allm',en:'Tried all missions',zh:'完成三個任務',m:'3'},
+  {id:'sci',en:'Lab scientist (3 runs)',zh:'實驗科學家（3 次實驗）',m:'L'},
+  {id:'pred',en:'Sharp predictor',zh:'預測神準',m:'P'},
+  {id:'eco',en:'Ecologist (7/7)',zh:'生態學家（7/7）',m:'E'},
+  {id:'grit',en:'Never give up (3 retries)',zh:'永不放棄（重試 3 次）',m:'G'}
+];
+function giveBadge(id){ if(!S.prog.badges[id]){ S.prog.badges[id]=today(); var b=BADGES.filter(function(x){return x.id===id;})[0]; toast(LL('New badge: ','新徽章：')+(S.lang==='zh'?b.zh:b.en)); save(); } }
+
+/* ---- sound (Web Audio, no files) ---- */
+var AC=null;
+function tone(freqs,dur,type,vol){
+  if(!S.sound) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var t0=AC.currentTime;
+    freqs.forEach(function(f,i){
+      var o=AC.createOscillator(), g=AC.createGain(); o.type=type||'sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t0+i*dur); g.gain.linearRampToValueAtTime(vol||.12,t0+i*dur+.015); g.gain.exponentialRampToValueAtTime(.0005,t0+i*dur+dur*1.6);
+      o.connect(g); g.connect(AC.destination); o.start(t0+i*dur); o.stop(t0+i*dur+dur*1.8);
+    });
+  }catch(e){}
+}
+var SFX={ ok:function(){tone([660,880],.09,'triangle');}, bad:function(){tone([220,170],.12,'square',.06);}, click:function(){tone([520],.04,'triangle',.06);}, win:function(){tone([523,659,784,1046],.11,'triangle');}, run:function(){tone([392,523],.07,'sine',.08);} };
+
+/* ---- toast + confetti ---- */
+var _tt=null;
+function toast(msg){ var el=$('toast'); if(!el) return; el.textContent=msg; el.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(function(){el.classList.remove('on');},2600); }
+function confetti(){
+  try{
+    var c=$('confetti'), x=c.getContext('2d'); c.width=innerWidth; c.height=innerHeight;
+    var cols=['#f2b632','#3f8a51','#d4693f','#6b5aa6','#7cb342','#b8475e'], ps=[];
+    for(var i=0;i<140;i++) ps.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,s:6+Math.random()*6,c:cols[i%cols.length]});
+    var t0=Date.now();
+    (function f(){ x.clearRect(0,0,c.width,c.height); var el=Date.now()-t0;
+      ps.forEach(function(p){ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.globalAlpha=Math.max(0,1-el/3200); x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); });
+      if(el<3200) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height); })();
+  }catch(e){}
+}
+function owl(msg){ return '<div class="owlbox">'+owlSVG()+'<div class="bubble"><b class="lead">'+t('owl')+'</b><br>'+msg+'</div></div>'; }
+
+/* ---- header + router ---- */
+var VIEWS=[['map','map'],['build','build'],['t1','task',1],['t2','task',2],['t3','task',3],['lab','lab'],['cert','cert']];
+function header(){
+  var tt=totals(), cur=S.view==='task'?'t'+S.arg:S.view;
+  var nav=VIEWS.map(function(v,i){ return '<button data-go="'+v[0]+'" class="'+(cur===v[0]?'on':'')+'">'+(i>0?'<span class="num">'+i+'</span>':'')+t(v[0])+'</button>'; }).join('');
+  return '<div class="top-in"><button class="brand" data-go="map"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#f5f1e3"/><path d="M7 18 C7 10 12 6 19 6 C19 13 15 18 7 18Z" fill="#7cb342"/><path d="M7 18 L15 10" stroke="#2f6b3f" stroke-width="1.6"/></svg>'+t('appName')+'</button>'+
+    '<nav class="nav">'+nav+'</nav><div class="tools">'+
+    '<div class="seg" role="group" aria-label="Language"><button data-lang="en" class="'+(S.lang==='en'?'on':'')+'">EN</button><button data-lang="zh" class="'+(S.lang==='zh'?'on':'')+'">中文</button></div>'+
+    '<button class="chip" id="sndBtn" title="'+(S.sound?t('soundOn'):t('soundOff'))+'">'+(S.sound?'♪':'♪̸')+'<span class="sndt"> '+(S.sound?t('soundOn'):t('soundOff'))+'</span></button>'+
+    '<button class="chip" data-go="map" title="'+h(S.player)+'">'+h(S.player)+' · <b>'+tt.total+'</b>/100</button></div></div>';
+}
+function bindHeader(){
+  var top=$('top'); if(!top) return;
+  top.querySelectorAll('[data-go]').forEach(function(b){ b.onclick=function(){ goKey(b.getAttribute('data-go')); }; });
+  top.querySelectorAll('[data-lang]').forEach(function(b){ b.onclick=function(){ setLang(b.getAttribute('data-lang')); }; });
+  var sb=$('sndBtn'); if(sb) sb.onclick=function(){ S.sound=!S.sound; Store.set('fw_sound',S.sound); renderHeader(); SFX.click(); };
+}
+function renderHeader(){ var top=$('top'); if(S.view==='login'){ top.classList.add('hide'); return; } top.classList.remove('hide'); top.innerHTML=header(); bindHeader(); }
+function setLang(l){ S.lang=l; Store.set('fw_lang',l); document.documentElement.lang=l==='zh'?'zh-HK':'en'; go(S.view,S.arg,true); }
+function goKey(key){ for(var i=0;i<VIEWS.length;i++){ if(VIEWS[i][0]===key){ go(VIEWS[i][1],VIEWS[i][2]); return; } } }
+var CLEANUP=[];
+function go(view,arg,keep){
+  CLEANUP.forEach(function(f){ try{f();}catch(e){} }); CLEANUP=[];
+  if(view!=='login' && !S.player){ view='login'; }
+  S.view=view; S.arg=arg;
+  var app=$('app'); $('scene').classList.toggle('hide',view!=='login');
+  renderHeader();
+  try{
+    if(view==='login') viewLogin(app);
+    else if(view==='map') viewMap(app);
+    else if(view==='build') viewBuild(app,keep);
+    else if(view==='task') viewTask(app,arg,keep);
+    else if(view==='lab') viewLab(app,keep);
+    else if(view==='cert') viewCert(app);
+  }catch(e){ app.innerHTML='<div class="card"><h2>Something went wrong</h2><p class="muted">'+h(e.message)+'</p><button class="btn" onclick="go(\'map\')">Map</button></div>'; if(window.console) console.error(e); }
+  if(!keep) window.scrollTo(0,0);
+}
+
+/* ---- login with animated grassland ---- */
+function buildScene(){
+  var sc=$('scene'); if(sc.getAttribute('data-ok')) return; sc.setAttribute('data-ok','1');
+  var cloud=function(w){ return '<svg width="'+w+'" viewBox="0 0 200 80"><path d="M30 70 C5 70 5 40 30 40 C30 18 62 10 78 28 C90 6 134 8 138 36 C162 30 186 44 178 62 C176 68 170 70 160 70Z" fill="#fff"/></svg>'; };
+  var html='<svg class="sun" viewBox="0 0 130 130"><g class="rays">'+[0,30,60,90,120,150,180,210,240,270,300,330].map(function(a){return '<rect x="61" y="2" width="8" height="22" rx="4" fill="#f6c94f" transform="rotate('+a+' 65 65)"/>';}).join('')+'</g><circle cx="65" cy="65" r="36" fill="#f9d45c" stroke="#efb42f" stroke-width="3"/><circle cx="53" cy="60" r="3.5" fill="#5a3d00"/><circle cx="77" cy="60" r="3.5" fill="#5a3d00"/><path d="M54 74 Q65 83 76 74" stroke="#5a3d00" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  [[8,180,70],[22,130,95],[12,240,120],[30,110,82]].forEach(function(c,i){ html+='<div class="cloud" style="top:'+c[0]+'%;animation-duration:'+c[2]+'s;animation-delay:-'+(i*23)+'s">'+cloud(c[1])+'</div>'; });
+  html+='<svg class="hill" viewBox="0 0 1440 420" preserveAspectRatio="none" style="height:48vh"><path d="M0 170 C220 80 420 90 620 160 C820 230 1040 100 1440 150 L1440 420 L0 420Z" fill="#a9d27a"/><path d="M0 250 C260 180 520 210 760 260 C1000 310 1220 220 1440 240 L1440 420 L0 420Z" fill="#86bd5a"/><path d="M0 330 C300 300 640 320 900 340 C1140 358 1300 330 1440 320 L1440 420 L0 420Z" fill="#6fa948"/></svg>';
+  for(var i=0;i<26;i++){ var x=(i*3.9+Math.sin(i)*1.5)%100, s=26+(i%4)*8, fl=i%5===0;
+    html+='<div class="tuft" style="left:'+x+'%;animation-delay:-'+(i*.37)+'s"><svg width="'+s+'" height="'+(s*1.2)+'" viewBox="0 0 30 36"><path d="M4 36 C4 20 6 10 2 2 C10 10 12 22 12 36Z M12 36 C12 18 16 8 15 0 C20 10 20 22 18 36Z M18 36 C20 24 24 14 29 8 C26 18 24 28 25 36Z" fill="'+(i%2?'#4f9a3c':'#5ea845')+'"/>'+(fl?'<circle cx="15" cy="4" r="4" fill="#ffd45c"/><circle cx="15" cy="4" r="1.6" fill="#e0703c"/>':'')+'</svg></div>'; }
+  var walkers=[['R',96,'hop',30,0],['W',120,'',40,-14],['F',80,'hop',36,-22],['H',74,'hop',28,-6],['R',80,'hop',34,-25]];
+  walkers.forEach(function(w,i){ html+='<div class="walker '+w[2]+'" style="bottom:'+(4+i*2.2)+'vh;animation-duration:'+w[3]+'s;animation-delay:'+w[4]+'s"><div class="bob">'+critter(w[0],w[1])+'</div></div>'; });
+  html+='<div class="flyer"><div class="bob">'+critter('E',110)+'</div></div>';
+  sc.innerHTML=html;
+}
+function viewLogin(app){
+  buildScene();
+  var last=Store.get('fw_last','')||'';
+  app.innerHTML='<div class="login"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:6px">'+critter('G',54)+critter('R',54)+critter('F',54)+critter('E',54)+critter('U',54)+'</div>'+
+    '<h1>'+t('appName')+'</h1><div class="sub">'+t('tagline')+'</div>'+
+    '<input type="text" id="nick" maxlength="16" autocomplete="off" placeholder="'+t('nickname')+'" value="'+h(last)+'">'+
+    '<div class="err" id="nerr"></div><button class="btn big" id="goBtn" style="width:100%;margin-top:6px">'+t('start')+' →</button>'+
+    '<div class="langrow"><div class="seg"><button data-l="en" class="'+(S.lang==='en'?'on':'')+'">English</button><button data-l="zh" class="'+(S.lang==='zh'?'on':'')+'">繁體中文</button></div></div>'+
+    (Store.persistent()?'':'<p class="muted" style="font-size:.8rem;margin-top:12px">'+t('memoryOnly')+'</p>')+'</div>';
+  var go1=function(){ var n=($('nick').value||'').replace(/[|<>]/g,'').trim(); if(!n||n.length>16){ $('nerr').textContent=t('needName'); return; } SFX.win(); loadPlayer(n); go('map'); };
+  $('goBtn').onclick=go1; $('nick').onkeydown=function(e){ if(e.key==='Enter') go1(); };
+  app.querySelectorAll('[data-l]').forEach(function(b){ b.onclick=function(){ setLang(b.getAttribute('data-l')); }; });
+}
+
+/* ---- map ---- */
+function viewMap(app){
+  var p=S.prog, tt=totals();
+  var cards=[
+    {k:'build',n:1,ti:'lvBuildT',d:'lvBuildD',best:p.build.best,att:p.build.attempts,art:'G'},
+    {k:'t1',n:2,ti:'lvT1T',d:'lvT1D',best:p.tasks[1].best,att:p.tasks[1].attempts,art:'W'},
+    {k:'t2',n:3,ti:'lvT2T',d:'lvT2D',best:p.tasks[2].best,att:p.tasks[2].attempts,art:'F'},
+    {k:'t3',n:4,ti:'lvT3T',d:'lvT3D',best:p.tasks[3].best,att:p.tasks[3].attempts,art:'H'},
+    {k:'lab',n:5,ti:'lvLabT',d:'lvLabD',best:p.quiz.best,att:p.quiz.attempts,art:'U'},
+    {k:'cert',n:6,ti:'lvCertT',d:'lvCertD',best:null,att:null,art:'E'}
+  ];
+  var html='<div class="card"><div class="hello"><div style="flex:1;min-width:260px">'+owl('<b>'+t('hello',h(S.player))+'</b><br>'+t('mapIntro'))+'</div>'+
+    '<div class="bigscore"><div class="muted" style="font-size:.85rem">'+t('total')+'</div><div class="n">'+tt.total+'<span class="muted" style="font-size:1rem"> / 100</span></div><div class="progress"><i style="width:'+tt.total+'%"></i></div></div></div></div>';
+  html+='<div class="levels">'+cards.map(function(c){
+    var meta=c.best==null?'<span>'+t(award(tt.total))+'</span><span>'+tt.total+' / 100</span>':(c.att?'<span>'+t('best')+': <b>'+c.best+'</b> / 20 '+starsHTML(c.best,true)+'</span><span>'+t('tries')+': '+c.att+'</span>':'<span>'+t('notYet')+'</span>'+starsHTML(0,false));
+    return '<button class="lv" data-go="'+c.k+'"><span class="art">'+critter(c.art,54)+'</span><span class="no">'+t('level')+' '+c.n+'</span><span class="ttl">'+t(c.ti)+'</span><span class="desc">'+t(c.d)+'</span><span class="meta">'+meta+'</span></button>';
+  }).join('')+'</div>';
+  html+='<div class="grid2" style="margin-top:16px"><div class="card"><h3>'+t('badges')+'</h3><div class="badges">'+BADGES.map(function(b){ var got=!!p.badges[b.id]; return '<div class="badge '+(got?'got':'')+'"><span class="medal">'+b.m+'</span>'+(S.lang==='zh'?b.zh:b.en)+'</div>'; }).join('')+'</div></div>'+
+    '<div class="card lb" id="lbBox"></div></div>';
+  app.innerHTML=html;
+  app.querySelectorAll('[data-go]').forEach(function(b){ b.onclick=function(){ SFX.click(); goKey(b.getAttribute('data-go')); }; });
+  try{ $('lbBox').innerHTML=leaderboardHTML(); }catch(e){ $('lbBox').innerHTML='<p class="muted">—</p>'; }
+  var sw=document.createElement('button'); sw.className='btn ghost sm'; sw.textContent=t('switchUser'); sw.style.marginTop='10px'; sw.onclick=function(){ S.player=null; go('login'); }; $('lbBox').appendChild(sw);
+}
+function leaderboardHTML(){
+  var lb=Store.get('fw_lb',[]); if(!Array.isArray(lb)) lb=[];
+  var s='<h3>'+t('leaderboard')+'</h3>';
+  if(!lb.length) return s+'<p class="muted">'+t('noScores')+'</p>';
+  return s+'<ol>'+lb.slice(0,10).map(function(e){ return '<li class="'+(e.name===S.player?'me':'')+'"><span>'+h(e.name)+'</span><span>'+e.total+' / 100</span></li>'; }).join('')+'</ol>';
+}
+
+/* ================= BOARD (food-web picture) + CHART ================= */
+var POS={W:[150,188],E:[860,188],R:[150,430],H:[580,445],F:[860,430],G:[540,655],U:[860,655]};
+var PLACE={W:'above',E:'above',R:'below',H:'left',F:'below',G:'below',U:'below'};
+var VB_W=1000, VB_H=826, NR=60;
+function trimmed(a,b,ra,rb){ var A=POS[a],B=POS[b],dx=B[0]-A[0],dy=B[1]-A[1],d=Math.sqrt(dx*dx+dy*dy); return [A[0]+dx/d*ra,A[1]+dy/d*ra,B[0]-dx/d*rb,B[1]-dy/d*rb,d]; }
+function linkPath(a,b){ var p=trimmed(a,b,NR,NR+6), mx=(p[0]+p[2])/2, my=(p[1]+p[3])/2, dx=p[2]-p[0], dy=p[3]-p[1], d=Math.sqrt(dx*dx+dy*dy)||1, bend=18; return 'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' Q'+(mx-dy/d*bend).toFixed(1)+' '+(my+dx/d*bend).toFixed(1)+' '+p[2].toFixed(1)+' '+p[3].toFixed(1); }
+function stubPath(a){ var p=trimmed(a,'U',NR-4,0), A=POS[a], dx=p[2]-p[0], dy=p[3]-p[1], d=Math.sqrt(dx*dx+dy*dy)||1; return 'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' L'+(p[0]+dx/d*30).toFixed(1)+' '+(p[1]+dy/d*30).toFixed(1); }
+/* opts: {mode:'build'|'task', links:[...'GR'], decomp:[...'G'], full:bool, pops:{}, controls:bool, dead:{} } */
+function boardSVG(o){
+  var s='<svg class="web" viewBox="0 0 '+VB_W+' '+VB_H+'" role="img" aria-label="food web">';
+  s+='<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 L2.5 5Z" fill="#3f8a51"/></marker>'+
+     '<marker id="ahg" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0 L10 5 L0 10 L2.5 5Z" fill="#c9c6bd"/></marker>'+
+     '<marker id="aho" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 L2.5 5Z" fill="#e08a2e"/></marker>'+
+     '<marker id="ahr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0 L10 5 L0 10 L2.5 5Z" fill="#b83a3a"/></marker></defs>';
+  s+='<rect x="0" y="'+(VB_H-70)+'" width="'+VB_W+'" height="70" fill="#dfe9cf" opacity=".6"/>';
+  // decomposer layer (behind everything)
+  s+='<g id="decompLayer">';
+  (o.decomp||[]).forEach(function(a){ var dead=o.dead&&(o.dead[a]||o.dead.U);
+    if(o.full) s+='<path class="dpath" d="'+linkPath(a,'U')+'" marker-end="url(#aho)" '+(dead?'opacity=".25"':'')+'/>';
+    else s+='<path class="stub" d="'+stubPath(a)+'" marker-end="url(#aho)" '+(dead?'opacity=".2"':'')+'/>'; });
+  s+='</g><g id="linkLayer">';
+  (o.links||[]).forEach(function(l){ var a=l[0],b=l[1], dead=o.dead&&(o.dead[a]||o.dead[b]), d=linkPath(a,b);
+    s+='<path class="link ok'+(dead?' dead':'')+'" d="'+d+'" marker-end="url('+(dead?'#ahg':'#ah')+')" data-l="'+l+'"/><path class="flow'+(dead?' dead':'')+'" d="'+d+'" data-f="'+l+'"/>'; });
+  s+='</g><g id="tmpLayer"></g>';
+  SP.forEach(function(k,i){ var p=POS[k], dead=o.dead&&o.dead[k];
+    s+='<g class="node'+(dead?' dead':'')+'" data-k="'+k+'" transform="translate('+p[0]+' '+p[1]+')"><circle class="halo" r="'+NR+'"/><g class="idle" style="animation-delay:-'+(i*.43)+'s"><g class="org" transform="scale(.92)">'+ART[k]()+'</g></g>';
+    var pl=PLACE[k], lx=0, ly=NR+23, cx=0, cy=NR+52;
+    if(pl==='above'){ ly=-NR-14; cy=-NR-100; }
+    else if(pl==='left'){ lx=-NR-140; ly=o.mode==='task'?-26:6; cx=lx; cy=8; if(o.mode!=='task') lx=-NR-62; }
+    s+='<text class="nlabel" x="'+lx+'" y="'+ly+'">'+nm(k,S.lang)+'</text>';
+    if(o.mode==='task'){
+      var v=o.pops?o.pops[k]:0;
+      s+='<g class="ctl" transform="translate('+cx+' '+cy+')">'+
+         '<g class="sbtn" data-d="-1" data-k="'+k+'" transform="translate(-78 0)"><rect x="-26" y="-21" width="52" height="42" rx="11"/><text>−</text></g>'+
+         '<text class="ncount" data-c="'+k+'" y="4">'+rn(v)+'</text><text class="nunit" y="40">±'+INFO[k].unit+' '+t('perClick')+'</text>'+
+         '<g class="sbtn" data-d="1" data-k="'+k+'" transform="translate(78 0)"><rect x="-26" y="-21" width="52" height="42" rx="11"/><text>+</text></g></g>';
+    }
+    s+='</g>';
+  });
+  return s+'</svg>';
+}
+function svgPoint(svg,ev){ var pt=svg.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; var m=svg.getScreenCTM(); return m?pt.matrixTransform(m.inverse()):{x:0,y:0}; }
+function nodeAt(x,y){ var best=null,bd=1e9; SP.forEach(function(k){ var p=POS[k], d=Math.hypot(p[0]-x,p[1]-y); if(d<NR+14&&d<bd){bd=d;best=k;} }); return best; }
+function setDead(svg,dead){
+  SP.forEach(function(k){ var n=svg.querySelector('.node[data-k="'+k+'"]'); if(n) n.classList.toggle('dead',!!dead[k]); });
+  svg.querySelectorAll('[data-l]').forEach(function(p){ var l=p.getAttribute('data-l'), d=dead[l[0]]||dead[l[1]]; p.classList.toggle('dead',!!d); p.setAttribute('marker-end',d?'url(#ahg)':'url(#ah)'); });
+  svg.querySelectorAll('[data-f]').forEach(function(p){ var l=p.getAttribute('data-f'); p.classList.toggle('dead',!!(dead[l[0]]||dead[l[1]])); });
+  svg.querySelectorAll('#decompLayer path').forEach(function(p,i){ p.setAttribute('opacity',''); });
+}
+
+/* ---- chart ---- */
+function niceMax(v){ if(v<=5) return 5; var p=Math.pow(10,Math.floor(Math.log10(v))), n=v/p; var m=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10; return m*p; }
+function chartSVG(series,upto,hidden){
+  var W=640,H=380,ml=58,mr=16,mt=16,mb=58,iw=W-ml-mr,ih=H-mt-mb;
+  var vis=SP.filter(function(k){return !hidden[k];}), mx=1;
+  if(series) series.forEach(function(d,i){ vis.forEach(function(k){ if(d[k]>mx) mx=d[k]; }); });
+  var ym=niceMax(mx*1.05), step=ym/5;
+  var X=function(d){return ml+d/DAYS*iw;}, Y=function(v){return mt+ih-v/ym*ih;};
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+t('chartTitle')+'">';
+  for(var i=0;i<=5;i++){ var yv=step*i, y=Y(yv); s+='<line class="gridl" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(ml-8)+'" y="'+(y+4)+'" text-anchor="end">'+(yv%1?yv.toFixed(1):yv)+'</text>'; }
+  for(var d=0;d<=DAYS;d+=5){ var x=X(d); s+='<line class="ax" x1="'+x+'" x2="'+x+'" y1="'+(mt+ih)+'" y2="'+(mt+ih+5)+'"/><text x="'+x+'" y="'+(mt+ih+20)+'" text-anchor="middle">'+d+'</text>'; }
+  s+='<line class="ax" x1="'+ml+'" x2="'+ml+'" y1="'+mt+'" y2="'+(mt+ih)+'"/><line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+(mt+ih)+'" y2="'+(mt+ih)+'"/>';
+  s+='<text class="axt" x="'+(ml+iw/2)+'" y="'+(H-12)+'" text-anchor="middle">'+t('xAxis')+'</text>';
+  s+='<text class="axt" transform="translate(15 '+(mt+ih/2)+') rotate(-90)" text-anchor="middle">'+t('yAxis')+'</text>';
+  if(series){
+    vis.forEach(function(k){ var pts=[]; for(var d=0;d<=Math.min(upto,DAYS);d++) pts.push(X(d).toFixed(1)+','+Y(series[d][k]).toFixed(1));
+      s+='<polyline class="ser" stroke="'+INFO[k].color+'" points="'+pts.join(' ')+'"/>';
+      var last=series[Math.min(upto,DAYS)][k]; s+='<circle cx="'+X(Math.min(upto,DAYS))+'" cy="'+Y(last)+'" r="3.6" fill="'+INFO[k].color+'"/>'; });
+    if(upto<DAYS) s+='<text x="'+(W-mr)+'" y="'+(mt+12)+'" text-anchor="end" style="font-weight:700;fill:#3f8a51">'+t('day',upto)+'</text>';
+  } else s+='<text x="'+(ml+iw/2)+'" y="'+(mt+ih/2)+'" text-anchor="middle" style="fill:#9b998c">'+LL('Press “Run 30 days” to see the graph','按「運行 30 天」顯示圖表')+'</text>';
+  return s+'</svg>';
+}
+function legendHTML(hidden){ return '<div class="chart-legend">'+SP.map(function(k){ return '<button data-hide="'+k+'" class="'+(hidden[k]?'off':'')+'"><i style="background:'+INFO[k].color+'"></i>'+nm(k,S.lang)+'</button>'; }).join('')+'</div>'; }
+
+/* ================= LEVEL 1: BUILD THE FOOD WEB ================= */
+var B=null;
+function newBuild(){ return {links:[],decomp:[],wrong:0,pens:[],revealed:false,done:false,log:[],tried:[],sel:null,full:false,score:null,demo:false}; }
+var WHY_OK={
+  GR:['Rabbits eat grass: energy passes from the producer to a primary consumer.','兔吃草：能量由生產者傳到初級消費者。'],
+  GH:['Grasshoppers eat grass too: two herbivores share one producer.','蝗蟲也吃草：兩種草食動物共用同一種生產者。'],
+  HF:['Frogs eat grasshoppers: the frog is a secondary consumer.','蛙吃蝗蟲：蛙是次級消費者。'],
+  RW:['Wolves eat rabbits: wolves keep the rabbit population in check.','狼吃兔：狼控制兔的數量。'],
+  RE:['Eagles eat rabbits: rabbits feed two different predators.','鷹吃兔：兔是兩種捕食者的食物。'],
+  FE:['Eagles also eat frogs: the eagle sits at the top of two food chains.','鷹也吃蛙：鷹位於兩條食物鏈的頂端。'],
+  U:['Fungi decompose dead {0} and return nutrients to the soil for the grass.','真菌分解死去的{0}，把養分還給泥土，供草再用。']
+};
+var WHY_BAD={
+  reverse:['Wrong direction. The arrow should point from the organism that is eaten to the one that eats it.','方向相反。箭頭應由「被吃者」指向「食者」。'],
+  diet:['{1} does not eat {0} in this food web.','在這個食物網中，{1}不吃{0}。'],
+  grassEats:['Grass is a producer — it makes its own food from sunlight and does not eat animals.','草是生產者，靠陽光自己製造食物，不會吃動物。'],
+  fungiEaten:['Fungi are decomposers. Nothing in this food web eats them.','真菌是分解者，在這個食物網中沒有生物吃真菌。'],
+  carnGrass:['{1} is a carnivore. It eats animals, not grass.','{1}是肉食動物，吃動物而不吃草。'],
+  herbMeat:['{1} is a herbivore. It eats plants, not other animals.','{1}是草食動物，吃植物而不吃其他動物。']
+};
+var HINT_CONCEPT=[
+  ['Remember: the arrow shows where the energy goes — from the food to the eater.','記住：箭頭表示能量去向——由食物指向食者。'],
+  ['Start with the producer. Grass makes food from sunlight. Which animals eat grass?','由生產者開始。草利用陽光製造食物，哪些動物吃草？'],
+  ['Herbivores eat plants, carnivores eat animals, and fungi break down the dead.','草食動物吃植物，肉食動物吃動物，真菌分解死去的生物。']
+];
+var RIDDLE={
+  GR:['I have long ears and nibble green blades all day. Send the grass energy to me.','我有長長的耳朵，整天咬青草。把草的能量傳給我吧。'],
+  GH:['I jump on springy legs and chew leaves. I eat the same food as the long-eared one.','我用彈簧般的腿跳躍、咬葉子，和長耳朵的朋友吃同一樣東西。'],
+  HF:['My sticky tongue catches a hopping insect from the grass.','我用黏黏的舌頭，捉住草叢中跳來跳去的昆蟲。'],
+  RW:['I howl at the moon and chase the long-eared one across the field.','我對著月亮嚎叫，在草原上追趕長耳朵的動物。'],
+  RE:['From high in the sky I dive down on a fluffy runner.','我從高空俯衝，捉住毛茸茸的奔跑者。'],
+  FE:['I also snack on a green jumper from the pond.','我也會吃池塘邊那隻綠色的跳躍者。'],
+  U:['Someone has to clean up the dead. Drag one arrow into the mushrooms.','總要有人處理遺骸。拖一條箭頭到蘑菇那裏。']
+};
+function missingLinks(){ var m=LINKS.filter(function(l){return B.links.indexOf(l)<0;}); if(!B.decomp.length) m.push('U'); return m; }
+function linkName(l){ return l==='U'?LL('any organism → Fungi','任何生物 → 真菌'):nm(l[0],S.lang)+' → '+nm(l[1],S.lang); }
+function buildScore(){ var d=B.pens.reduce(function(a,p){return a+p.lv;},0), s=Math.max(0,20-d); return B.revealed?Math.min(5,s):s; }
+
+function viewBuild(app,keep){
+  if(!B||(!keep&&B.done&&false)) B=newBuild();
+  var hearts=''; for(var i=0;i<10;i++) hearts+='<svg viewBox="0 0 24 24"><path d="M12 21 C5 15 2 12 2 8 C2 5 4.5 3 7 3 C9 3 11 4.5 12 6 C13 4.5 15 3 17 3 C19.5 3 22 5 22 8 C22 12 19 15 12 21Z" fill="'+(i<10-B.wrong?'#d6465b':'#e4dfcf')+'"/></svg>';
+  var chk=LINKS.map(function(l){ return '<div class="'+(B.links.indexOf(l)>=0?'done':'')+'">'+(B.links.indexOf(l)>=0?'✓ ':'')+(B.links.indexOf(l)>=0?linkName(l):'? → ?')+'</div>'; }).join('')+'<div class="'+(B.decomp.length?'done':'')+'" style="grid-column:1/-1">'+(B.decomp.length?'✓ ':'')+t('decompLink')+'</div>';
+  var lastMsg=B.log.length?B.log[0]:{ok:true,html:t('buildStart')};
+  app.innerHTML='<div class="card tight"><div class="row"><h2 style="margin:0">'+t('buildTitle')+'</h2><span class="spacer"></span><span class="pill">'+t('best')+': '+S.prog.build.best+' / 20</span><span class="pill">'+t('tries')+': '+S.prog.build.attempts+'</span></div>'+
+    '<p style="margin-bottom:0">'+t('buildHow')+'</p><p class="muted" style="margin:4px 0 0;font-size:.9rem">'+t('buildFungi')+' '+t('tapAlt')+'</p></div>'+
+    '<div class="grid2 wl"><div><div class="board" id="board">'+boardSVG({mode:'build',links:B.links,decomp:B.decomp,full:B.full})+'</div>'+
+    '<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="fullD" '+(B.full?'checked':'')+'> '+t('showDecomp')+'</label><span class="spacer"></span><button class="btn ghost sm" id="rb">'+t('retryBuild')+'</button></div></div>'+
+    '<div><div class="card tight"><div class="row"><b>'+t('hearts')+'</b><span class="spacer"></span><span class="muted">'+(10-B.wrong)+' / 10</span></div><div class="hearts">'+hearts+'</div>'+
+    '<div style="margin-top:10px"><b>'+t('links')+'</b> <span class="muted">'+B.links.length+' / 6</span></div><div class="checklist">'+chk+'</div></div>'+
+    '<div class="card tight" id="owlMsg">'+owl(lastMsg.html)+'</div>'+
+    '<div class="card tight"><b>'+LL('Your moves','你的操作')+'</b><div class="log" id="blog">'+(B.log.length?B.log.map(function(e){return '<div class="'+(e.ok?'':'bad')+'">'+e.html+'</div>';}).join(''):'<span class="muted" style="font-size:.88rem">—</span>')+'</div></div></div></div>'+
+    '<div id="buildDone"></div>';
+  $('fullD').onchange=function(){ B.full=this.checked; go('build',null,true); };
+  $('rb').onclick=function(){ B=newBuild(); go('build'); };
+  if(B.done) showBuildDone();
+  if(!B.done && !B.demo) bindBuildBoard();
+  if(B.flash) flashNodes(B.flash);
+}
+function flashNodes(pair){ var svg=document.querySelector('#board svg'); if(!svg) return; pair.forEach(function(k){ var n=svg.querySelector('.node[data-k="'+k+'"]'); if(n) n.classList.add('flash'); }); }
+function bindBuildBoard(){
+  var svg=document.querySelector('#board svg'), tmp=svg.querySelector('#tmpLayer'), drag=null;
+  function clearSel(){ svg.querySelectorAll('.node.sel').forEach(function(n){n.classList.remove('sel');}); }
+  svg.addEventListener('pointerdown',function(ev){
+    var p=svgPoint(svg,ev), k=nodeAt(p.x,p.y); if(!k) return;
+    ev.preventDefault(); try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+    drag={k:k,x:p.x,y:p.y,moved:false};
+    tmp.innerHTML='<line class="drag" x1="'+POS[k][0]+'" y1="'+POS[k][1]+'" x2="'+p.x+'" y2="'+p.y+'"/>';
+  });
+  svg.addEventListener('pointermove',function(ev){
+    if(!drag) return; var p=svgPoint(svg,ev); if(Math.hypot(p.x-drag.x,p.y-drag.y)>12) drag.moved=true;
+    var l=tmp.querySelector('line'); if(l){ l.setAttribute('x2',p.x); l.setAttribute('y2',p.y); }
+    svg.querySelectorAll('.node').forEach(function(n){ n.classList.toggle('sel', n.getAttribute('data-k')===drag.k || n.getAttribute('data-k')===nodeAt(p.x,p.y)); });
+  });
+  function end(ev){
+    if(!drag) return; var p=svgPoint(svg,ev), k=nodeAt(p.x,p.y), d=drag; drag=null; tmp.innerHTML=''; clearSel();
+    if(d.moved){ if(k&&k!==d.k) attempt(d.k,k); else if(k===d.k) {} B.sel=null; return; }
+    // tap mode
+    if(B.sel && B.sel!==d.k){ var a=B.sel; B.sel=null; attempt(a,d.k); return; }
+    B.sel=(B.sel===d.k)?null:d.k; if(B.sel){ var n=svg.querySelector('.node[data-k="'+B.sel+'"]'); if(n) n.classList.add('sel'); }
+  }
+  svg.addEventListener('pointerup',end); svg.addEventListener('pointercancel',function(){ drag=null; tmp.innerHTML=''; clearSel(); });
+}
+function logPush(ok,html){ B.log.unshift({ok:ok,html:html}); }
+function attempt(a,b){
+  if(B.done) return;
+  var c=classifyEdge(a,b);
+  B.tried.push(a+b);
+  if(c.why==='same'){ toast(t('same')); return; }
+  if(c.ok){
+    if(c.decomp){ if(B.decomp.indexOf(a)>=0){ toast(t('already')); return; } B.decomp.push(a); logPush(true,'✓ <b>'+linkName(a+'U')+'</b> — '+h(LL(WHY_OK.U[0],WHY_OK.U[1]).replace('{0}',S.lang==='zh'?nm(a,'zh'):({G:'grass',R:'rabbits',H:'grasshoppers',F:'frogs',W:'wolves',E:'eagles'})[a]))); }
+    else { if(B.links.indexOf(a+b)>=0){ toast(t('already')); return; } B.links.push(a+b); logPush(true,'✓ <b>'+linkName(a+b)+'</b> — '+h(LL(WHY_OK[a+b][0],WHY_OK[a+b][1]))); }
+    SFX.ok(); B.flash=null;
+    if(!missingLinks().length){ finishBuild(); return; }
+    go('build',null,true); return;
+  }
+  // mistake
+  B.wrong++; B.pens.push({lv:c.lv,why:c.why,a:a,b:b}); SFX.bad();
+  var msg=h(LL(WHY_BAD[c.why][0],WHY_BAD[c.why][1]).replace('{0}',nm(a,S.lang)).replace('{1}',nm(b,S.lang)));
+  var hint='', miss=missingLinks(), target=miss[0]; B.flash=null;
+  if(B.wrong<=3) hint=LL(HINT_CONCEPT[B.wrong-1][0],HINT_CONCEPT[B.wrong-1][1]);
+  else if(B.wrong<=6) hint='🧩 '+LL(RIDDLE[target][0],RIDDLE[target][1]);
+  else if(B.wrong<=9){ hint=LL('Connect ','請連接 ')+'<b>'+linkName(target==='U'?'GU':target)+'</b>'+LL('. Both are flashing.','，兩者正在閃動。'); B.flash=target==='U'?['G','U']:[target[0],target[1]]; }
+  logPush(false,'<span class="lvl '+(c.lv===2?'l2':'')+'">−'+c.lv+'</span><b>'+nm(a,S.lang)+' → '+nm(b,S.lang)+'</b> — '+msg+(hint?'<br><span class="muted">'+hint+'</span>':''));
+  if(B.wrong>=10){ go('build',null,true); demoAnswer(); return; }
+  go('build',null,true);
+  // red flash of the wrong arrow
+  try{ var svg=document.querySelector('#board svg'); svg.querySelector('#tmpLayer').innerHTML='<path class="wrongflash" d="'+linkPath(a,b)+'" marker-end="url(#ahr)"/>'; }catch(e){}
+}
+function demoAnswer(){
+  B.revealed=true; B.demo=true; logPush(false,'<b>'+LL('Out of tries — watch the answer.','機會用完——請看示範答案。')+'</b> '+t('demoCap'));
+  var miss=LINKS.filter(function(l){return B.links.indexOf(l)<0;}), i=0;
+  go('build',null,true);
+  var iv=setInterval(function(){
+    if(S.view!=='build'){ clearInterval(iv); B.links=LINKS.slice(); if(!B.decomp.length) B.decomp.push('G'); B.demo=false; finishBuild(true); return; }
+    if(i<miss.length){ B.links.push(miss[i]); logPush(true,'▶ <b>'+linkName(miss[i])+'</b> — '+h(LL(WHY_OK[miss[i]][0],WHY_OK[miss[i]][1]))); i++; go('build',null,true); }
+    else { clearInterval(iv); if(!B.decomp.length){ B.decomp.push('G'); } B.demo=false; finishBuild(); }
+  },700);
+  CLEANUP.push(function(){});
+}
+function finishBuild(silent){
+  B.done=true; B.flash=null; SP.forEach(function(k){ if(k!=='U'&&B.decomp.indexOf(k)<0) B.decomp.push(k); });
+  var sc=buildScore(); B.score=sc;
+  var p=S.prog.build, last=p.hist.length?p.hist[p.hist.length-1]:null;
+  B.last=last;
+  p.attempts++; p.best=Math.max(p.best,sc);
+  p.hist.push({score:sc,mistakes:B.pens.length,pens:B.pens.map(function(x){return x.a+x.b+':'+x.lv;}),tried:B.tried.slice(),revealed:B.revealed,date:today()});
+  if(p.hist.length>20) p.hist.shift();
+  giveBadge('web'); if(!B.pens.length) giveBadge('flawless'); if(p.attempts>=3) giveBadge('grit');
+  save();
+  if(!silent){ if(sc>=18){ SFX.win(); confetti(); } else SFX.ok(); }
+  if(S.view==='build') go('build',null,true);
+}
+function showBuildDone(){
+  var sc=B.score, el=$('buildDone');
+  var f='20'+B.pens.map(function(p){return ' −'+p.lv;}).join('')+(B.revealed&&Math.max(0,20-B.pens.reduce(function(a,p){return a+p.lv;},0))>5?' → '+LL('cap','上限')+' 5':'')+' = <b>'+sc+'</b>';
+  var list=B.pens.length?'<ul class="ded">'+B.pens.map(function(p){ return '<li><span class="p">−'+p.lv+'</span><span><b>'+nm(p.a,S.lang)+' → '+nm(p.b,S.lang)+'</b> ('+(p.lv===2?t('minus2'):t('minus1'))+'): '+h(LL(WHY_BAD[p.why][0],WHY_BAD[p.why][1]).replace('{0}',nm(p.a,S.lang)).replace('{1}',nm(p.b,S.lang)))+'</span></li>'; }).join('')+'</ul>':'<p>'+t('noMistake')+'</p>';
+  var cmp='';
+  if(B.last) cmp='<div class="note plain"><b>'+t('compare')+'</b><br>'+t('lastTime')+': '+B.last.score+' / 20 ('+B.last.mistakes+' '+t('mistakes')+') · '+t('thisTime')+': '+sc+' / 20 ('+B.pens.length+' '+t('mistakes')+') · '+(sc>B.last.score?'<b style="color:var(--good)">+'+(sc-B.last.score)+'</b>':sc<B.last.score?'<b style="color:var(--bad)">'+(sc-B.last.score)+'</b>':LL('same score','同分'))+'</div>';
+  el.innerHTML='<div class="card"><div class="row"><h2 style="margin:0">'+t('buildDone')+'</h2>'+starsHTML(sc,true)+'</div>'+
+    '<div class="scorebig"><span class="n">'+sc+'</span><span class="of">/ 20</span></div>'+
+    '<h3 style="margin-top:12px">'+t('breakdown')+'</h3><div class="formula">'+f+'</div>'+list+(B.revealed?'<p class="note">'+t('demoCap')+'</p>':'')+cmp+
+    '<div class="note green"><b>'+t('whyWeb')+'</b><br>'+t('whyWebText')+'</div><p class="muted">'+t('decompNote')+'</p>'+
+    '<div class="row"><button class="btn ghost" id="rb2">'+t('retryBuild')+'</button><button class="btn sun" id="gt1">'+t('goT1')+' →</button></div></div>';
+  $('rb2').onclick=function(){ B=newBuild(); go('build'); };
+  $('gt1').onclick=function(){ go('task',1); };
+}
+
+/* ================= MISSIONS 1–3 + LAB (shared simulation panel) ================= */
+var EVENTS={
+ 1:{ic:'W',title:['The wolves are gone','狼消失了'],
+    story:['Hunters removed every wolf. Rabbits now number 70 and keep growing.','獵人捉走了所有狼，兔增加到 70 隻，而且繼續增加。'],
+    chain:[['No wolves','沒有狼'],['rabbits boom','兔暴增'],['grass is eaten up','草被吃光'],['grasshoppers and frogs lose food','蝗蟲和蛙失去食物']],
+    dir:['Which animal used to keep the rabbits in check? An extinct animal can be brought back from 0 with the + button.','以前是哪種動物控制兔的數量？已絕種的生物可以用「+」由 0 重新引入。'],
+    amt:['Think about how many to add: one click on the wolf adds only 2.','想想要加多少：狼每按一次只加 2 隻。']},
+ 2:{ic:'F',title:['Pesticide disaster','農藥災難'],
+    story:['A farmer sprayed pesticide. All frogs died and grasshoppers rose to 60.','農夫噴了農藥，蛙全部死亡，蝗蟲增加到 60 隻。'],
+    chain:[['No frogs','沒有蛙'],['grasshoppers boom','蝗蟲暴增'],['grass is eaten fast','草很快被吃掉'],['rabbits starve, eagles lose a food','兔挨餓、鷹少了一種食物']],
+    dir:['Who used to eat the grasshoppers? Bring that animal back from 0.','以前是誰吃蝗蟲？試把牠由 0 重新引入。'],
+    amt:['One click on the frog adds 5. Is one click enough?','蛙每按一次加 5 隻，按一次夠不夠？']},
+ 3:{ic:'H',title:['The long drought','大旱'],
+    story:['No rain for weeks. Grass grows at only 30% of its normal speed, while there are 55 rabbits and 45 grasshoppers.','數星期沒有下雨，草的生長速度只有平時 30%，但草原上有 55 隻兔和 45 隻蝗蟲。'],
+    chain:[['Drought','乾旱'],['grass grows slowly','草生長慢'],['too many grazers','草食動物太多'],['grass runs out','草被吃光'],['herbivores starve, then predators','草食動物挨餓，捕食者跟著挨餓']],
+    dir:['Help the bottom of the food web first: every other organism depends on the producer.','先幫助食物網的最底層：所有生物都依靠生產者。'],
+    amt:['One click on grass adds 30 clumps. You have 4 steps — how many go to the same organism?','草每按一次加 30 叢。你有 4 步，要用幾步在同一種生物上？']}
+};
+var TS={};
+function taskState(id){ if(!TS[id]) TS[id]={steps:[],usedBest:false,result:null,series:null,upto:0,hidden:{},chat:[],mem:{},preview:null,best:null,running:false,last:null}; return TS[id]; }
+var LAB={steps:[],drought:false,series:null,upto:0,hidden:{},chat:[],mem:{},pred:{k:'',d:''},predRes:null,running:false};
+function labTask(){ return {id:'lab',init:START,w:LAB.drought?.3:1,steps:0}; }
+function curPops(task,steps){ return applySteps(task.init,steps); }
+function deadOf(p){ var d={}; SP.forEach(function(k){ d[k]=p[k]<1; }); return d; }
+
+/* ---- shared HTML pieces ---- */
+function controlsMobile(p){ return '<div class="ctrl-mobile">'+SP.map(function(k){ return '<div><button data-mk="'+k+'" data-md="-1" aria-label="− '+nm(k,S.lang)+'">−</button><span><b>'+nm(k,S.lang)+'</b> '+rn(p[k])+' <small class="muted">±'+INFO[k].unit+'</small></span><button data-mk="'+k+'" data-md="1" aria-label="+ '+nm(k,S.lang)+'">+</button></div>'; }).join('')+'</div>'; }
+function tutorBox(chat,examples){
+  return '<div class="card tutor"><h3>'+t('ask')+'</h3><div class="row"><input type="text" id="askIn" placeholder="'+h(t('askPh'))+'" style="flex:1;min-width:200px"><button class="btn" id="askBtn">'+t('askBtn')+'</button></div>'+
+    '<div class="ex">'+examples.map(function(e){ return '<button data-ex="'+h(e)+'">'+h(e)+'</button>'; }).join('')+'</div>'+
+    '<div id="chat">'+chat.slice().reverse().map(function(c){ return '<div class="ans"><div class="q">'+h(c.q)+'</div>'+c.a+'</div>'; }).join('')+'</div></div>';
+}
+function bindTutor(task,stObj,getSteps,rerender){
+  function ask(q){ q=(q||'').trim(); if(!q) return; var r;
+    try{ r=tutor(q,{task:task,steps:getSteps(),mem:stObj.mem}); }catch(e){ r={html:'<p>'+LL('Sorry, I could not work that out. Try asking in a different way.','抱歉，我未能回答，請換個方式問。')+'</p>'}; if(window.console) console.error(e); }
+    stObj.mem.lastK=r.lastK||stObj.mem.lastK; stObj.chat.push({q:q,a:r.html}); if(stObj.chat.length>12) stObj.chat.shift(); rerender();
+    var ai=$('askIn'); if(ai) ai.focus(); }
+  $('askBtn').onclick=function(){ ask($('askIn').value); };
+  $('askIn').onkeydown=function(e){ if(e.key==='Enter') ask(this.value); };
+  document.querySelectorAll('[data-ex]').forEach(function(b){ b.onclick=function(){ ask(b.getAttribute('data-ex')); }; });
+}
+function bindLegend(stObj){
+  document.querySelectorAll('[data-hide]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-hide'); stObj.hidden[k]=!stObj.hidden[k]; b.classList.toggle('off',!!stObj.hidden[k]); $('chartBox').innerHTML=chartSVG(stObj.series,stObj.upto,stObj.hidden); }; });
+}
+function bindSteppers(onStep){
+  var svg=document.querySelector('#board svg');
+  svg.querySelectorAll('.sbtn').forEach(function(b){ b.addEventListener('click',function(){ onStep(b.getAttribute('data-k'),+b.getAttribute('data-d')); }); });
+  document.querySelectorAll('[data-mk]').forEach(function(b){ b.onclick=function(){ onStep(b.getAttribute('data-mk'),+b.getAttribute('data-md')); }; });
+}
+/* animate a run; onEnd called once */
+function animateRun(stObj,sim,onEnd){
+  stObj.running=true; stObj.series=sim.series; stObj.upto=0;
+  var svg=document.querySelector('#board svg'); if(svg) svg.classList.add('running');
+  document.querySelectorAll('.lockrun').forEach(function(b){ b.disabled=true; });
+  SFX.run();
+  var d=0, iv=setInterval(function(){
+    d++; stObj.upto=d;
+    var s=sim.series[d], box=$('chartBox');
+    if(box) box.innerHTML=chartSVG(sim.series,d,stObj.hidden);
+    if(svg){ SP.forEach(function(k){ var c=svg.querySelector('[data-c="'+k+'"]'); if(c) c.textContent=rn(s[k]); }); setDead(svg,deadOf(s)); }
+    if(d>=DAYS){ clearInterval(iv); stObj.running=false; onEnd(); }
+  },85);
+  CLEANUP.push(function(){ if(stObj.running){ clearInterval(iv); stObj.running=false; stObj.upto=DAYS; onEnd(true); } });
+}
+
+/* ---------------- MISSION VIEW ---------------- */
+function viewTask(app,id,keep){
+  id=+id||1; var task=TASKS[id-1], st=taskState(id), ev=EVENTS[id], pr=S.prog.tasks[id];
+  if(!keep && st.result){ /* returning to a finished mission: keep the result visible */ }
+  var pops=curPops(task,st.steps), shown=pops, dead=deadOf(pops);
+  if(st.series && st.upto>0 && st.result){ shown=st.series[st.upto]; dead=deadOf(shown); }
+  var dots=''; for(var i=0;i<task.steps;i++) dots+='<span class="dot '+(i<st.steps.length?'used':'')+'"></span>';
+  var steplist=st.steps.length?'<ol class="steplist">'+st.steps.map(function(s,i){ var a=applySteps(task.init,st.steps.slice(0,i))[s.k], b=applySteps(task.init,st.steps.slice(0,i+1))[s.k]; return '<li>'+h(stepLabel(s,i,S.lang,a,b))+'</li>'; }).join('')+'</ol>':'<p class="muted" style="font-size:.9rem">'+t('noSteps')+'</p>';
+  var best=bestFor(task);
+  var html='<div class="card"><div class="event"><div class="ic">'+critter(ev.ic,56)+'</div><div style="flex:1"><div class="row"><h2 style="margin:0">'+t('t'+id)+' · '+LL(ev.title[0],ev.title[1])+'</h2><span class="spacer"></span><span class="pill">'+t('best')+': '+pr.best+' / 20</span><span class="pill">'+t('tries')+': '+pr.attempts+'</span><span class="pill g">'+t('maxPossible',best.total)+'</span></div>'+
+    '<p style="margin:6px 0 0">'+LL(ev.story[0],ev.story[1])+'</p>'+
+    '<div class="chain">'+ev.chain.map(function(c,i){ return (i?'<i>→</i>':'')+'<span>'+LL(c[0],c[1])+'</span>'; }).join('')+'</div>'+
+    '<p style="margin:8px 0 0"><b>'+t('hint')+':</b> '+LL(ev.dir[0],ev.dir[1])+' '+LL(ev.amt[0],ev.amt[1])+'</p></div></div></div>';
+  html+='<div class="grid2 wl"><div><div class="board" id="board">'+boardSVG({mode:'task',links:LINKS,decomp:['G','R','H','F','W','E'],full:st.full,pops:shown,dead:dead})+'</div>'+controlsMobile(pops)+
+    '<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="fullD" '+(st.full?'checked':'')+'> '+t('showDecomp')+'</label></div></div>'+
+    '<div><div class="card tight"><div class="row"><b>'+t('steps')+'</b><div class="stepbar">'+dots+'</div><span class="muted" style="font-size:.88rem">'+t('stepsLeft',st.steps.length,task.steps)+'</span></div>'+steplist+
+    '<div class="row"><button class="btn ghost sm lockrun" id="undoB" '+(st.steps.length?'':'disabled')+'>↶ '+t('undo')+'</button><button class="btn ghost sm lockrun" id="resetB">⟲ '+t('reset')+'</button><button class="btn plum sm lockrun" id="prevB">🔮 '+t('preview')+'</button><button class="btn sun sm lockrun" id="bestB">🎯 '+t('showBest')+'</button></div>'+
+    '<div id="prevBox"></div><div id="bestBox"></div>'+(st.usedBest?'<p class="note" style="margin:8px 0 0">'+t('bestNote')+'</p>':'')+
+    '<button class="btn big lockrun" id="runB" style="width:100%;margin-top:10px">▶ '+t('run')+'</button></div>'+
+    '<div class="card tight"><div class="row"><b>'+t('chartTitle')+'</b></div><div id="chartBox">'+chartSVG(st.series,st.upto,st.hidden)+'</div>'+legendHTML(st.hidden)+'<p class="muted" style="font-size:.78rem;margin:4px 0 0">'+t('legendTip')+'</p></div></div></div>';
+  html+='<div id="resBox">'+(st.result?resultHTML(task,st):'')+'</div>';
+  html+=tutorBox(st.chat,taskExamples(id));
+  app.innerHTML=html;
+  var rr=function(){ go('task',id,true); };
+  $('fullD').onchange=function(){ st.full=this.checked; rr(); };
+  bindSteppers(function(k,d){
+    if(st.running) return;
+    var p=curPops(task,st.steps);
+    if(d<0 && p[k]<=0){ toast(t('cantMinus')); return; }
+    if(st.steps.length>=task.steps){ toast(t('limitReached')); return; }
+    st.steps.push({k:k,d:d}); clearRun(st); SFX.click(); rr();
+  });
+  $('undoB').onclick=function(){ st.steps.pop(); clearRun(st); rr(); };
+  $('resetB').onclick=function(){ st.steps=[]; clearRun(st); rr(); };
+  $('prevB').onclick=function(){ $('prevBox').innerHTML=previewHTML(task,st.steps); };
+  $('bestB').onclick=function(){
+    $('bestBox').innerHTML='<p class="muted">'+t('calculating')+'</p>';
+    setTimeout(function(){
+      var b=bestFor(task); st.usedBest=true;
+      $('bestBox').innerHTML='<div class="note"><b>'+t('bestAns')+'</b> ('+b.total+' / 20, '+LL('checked '+b.count+' combinations','已比較 '+b.count+' 個組合')+')<ol class="steplist">'+b.steps.map(function(s,i){ return '<li>'+h(stepLabel(s,i,S.lang))+' — '+h(reason(s,S.lang))+'</li>'; }).join('')+'</ol>'+t('bestNote')+'<div class="row" style="margin-top:8px"><button class="btn sm" id="applyB">'+t('applyRun')+'</button></div></div>';
+      $('applyB').onclick=function(){ st.steps=b.steps.map(function(s){return {k:s.k,d:s.d};}); clearRun(st); st.autoRun=true; rr(); };
+    },30);
+  };
+  $('runB').onclick=function(){ runTask(id); };
+  bindLegend(st);
+  bindTutor(task,st,function(){return st.steps;},rr);
+  if(st.autoRun){ st.autoRun=false; runTask(id); }
+}
+function clearRun(st){ st.result=null; st.series=null; st.upto=0; }
+function taskExamples(id){
+  var en={1:['Why are the rabbits decreasing?','Are my steps useful?','What if I add 2 more wolves?','What should I do next?'],
+          2:['Why did the grasshoppers increase?','What if I did not do step 1?','Why is energy transfer only 10%?','What should I do next?'],
+          3:['為何我增加鷹的數目以減少兔子，讓草生更多以免蝗蟲絕種，為何兔子會絕種？','Why is the grass low?','What is carrying capacity?','What should I do next?']};
+  var zh={1:['點解兔會減少？','我的操作有效嗎？','如果再加 2 隻狼會點？','我下一步應該點做？'],
+          2:['點解蝗蟲會增加？','如果第 1 步不做會點？','為何能量傳遞只有約 10%？','我下一步應該點做？'],
+          3:['為何我增加鷹的數目以減少兔子，讓草生更多以免蝗蟲絕種，為何兔子會絕種？','點解草咁少？','什麼是承載量？','我下一步應該點做？']};
+  return (S.lang==='zh'?zh:en)[id];
+}
+function previewHTML(task,steps){
+  var f=finalOf(applySteps(task.init,steps),task.w);
+  var cls=['t-bad','t-mix','t-good'];
+  return '<div class="note plain" style="margin-top:8px"><b>🔮 '+LL('After 30 days','30 日後')+'</b> <span class="muted">'+t('previewNote')+'</span><div class="preview" style="margin-top:6px">'+SP.map(function(k){ var l=lvl(k,f[k]); return '<span class="tag '+cls[l]+'">'+nm(k,S.lang)+' '+rn(f[k])+' · '+t(['extinct','endangered','healthy'][l])+'</span>'; }).join('')+'</div></div>';
+}
+function runTask(id){
+  var task=TASKS[id-1], st=taskState(id);
+  if(st.running) return;
+  var steps=st.steps.slice(), used=st.usedBest;
+  var sim=simulate(applySteps(task.init,steps),task.w);
+  $('resBox').innerHTML='';
+  animateRun(st,sim,function(skipped){
+    var r=scoreRun(task,steps,used), pr=S.prog.tasks[id];
+    st.result=r; st.resSteps=steps; st.last=pr.hist.length?pr.hist[pr.hist.length-1]:null; st.usedBest=false;
+    pr.attempts++; pr.best=Math.max(pr.best,r.total);
+    var fin={}; SP.forEach(function(k){ fin[k]=rn(r.ev.final[k]); });
+    pr.hist.push({score:r.total,steps:steps,final:fin,usedBest:used,date:today()}); if(pr.hist.length>20) pr.hist.shift();
+    if(r.total>=18) giveBadge('rescue');
+    if(S.prog.tasks[1].attempts&&S.prog.tasks[2].attempts&&S.prog.tasks[3].attempts) giveBadge('allm');
+    if(pr.attempts>=3) giveBadge('grit');
+    save();
+    if(skipped) return;
+    if(r.total>=18){ SFX.win(); confetti(); } else SFX.ok();
+    go('task',id,true);
+    var rb=$('resBox'); if(rb&&rb.scrollIntoView) try{ rb.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+  });
+}
+
+/* ---- result panel ---- */
+function itemText(it,task,steps){
+  var lang=S.lang;
+  if(it.kind==='ext') return '<b>'+nm(it.k,lang)+' '+t('extinct')+'</b> ('+t('minus2')+'). '+h(causeOf(task,steps,it.k,lang));
+  if(it.kind==='end') return '<b>'+nm(it.k,lang)+' '+t('endangered')+'</b> ('+t('minus1')+'). '+h(causeOf(task,steps,it.k,lang));
+  if(it.kind==='opzero') return LL('<b>No steps made</b>, so no operation points.','<b>沒有操作</b>，所以沒有操作分。');
+  if(it.kind==='opnone') return LL('<b>Operation:</b> none of your steps improved any organism\'s status (extinct → endangered → healthy).','<b>操作分：</b>沒有一步能令任何生物的狀態進步（絕種 → 瀕危 → 健康）。');
+  if(it.kind==='opdir') return LL('<b>Operation:</b> your best step was in the right direction but not big enough to change any organism\'s status, so you get 3 of 6.','<b>操作分：</b>你的步驟方向正確，但幅度不足，未能令任何生物的狀態進步，所以 6 分只得 3 分。');
+  if(it.kind==='step'){ var s=steps[it.i], tg=TAGS[it.tag];
+    return '<b>'+h(stepLabel(s,it.i,lang))+'</b>: '+tg.ic+' '+tg[lang]+'. '+(it.tag==='bad'?LL('A step that makes the result worse costs 2.','令結果變差的步驟扣 2 分。'):LL('An extra step that does not help (or helps one organism but hurts another) costs 1.','多餘或有得有失的步驟扣 1 分。'))+(it.p===0||-it.p<it.want?' '+LL('(Operation points were already 0, so only −'+(-it.p)+' was taken.)','（操作分已扣至 0，所以只扣 '+(-it.p)+' 分。）'):''); }
+  if(it.kind==='cap') return LL('<b>Best answer was viewed</b>, so this attempt is capped at 10.','<b>曾看最佳答案</b>，本次最高只計 10 分。');
+  return '';
+}
+function resultHTML(task,st){
+  var r=st.result, steps=st.resSteps||st.steps, lang=S.lang, best=bestFor(task), f=r.ev.final;
+  var nz=r.items.filter(function(it){return it.p!==0;});
+  var formula='20'+nz.map(function(it){ return ' '+(it.p<0?'−':'+')+Math.abs(it.p); }).join('')+' = <b>'+r.total+'</b>';
+  var ded=nz.length?'<ul class="ded">'+nz.map(function(it){ return '<li><span class="p">'+(it.p<0?'−':'+')+Math.abs(it.p)+'</span><span>'+itemText(it,task,steps)+'</span></li>'; }).join('')+'</ul>':'<p>'+t('fullMarks')+'</p>';
+  var zeroSteps=r.items.filter(function(it){return it.p===0&&it.kind==='step';});
+  if(zeroSteps.length) ded+='<ul class="ded">'+zeroSteps.map(function(it){ return '<li><span class="p z">0</span><span>'+itemText(it,task,steps)+'</span></li>'; }).join('')+'</ul>';
+  // three feedback boxes
+  var good=[], imp=[], bad=[];
+  r.ev.steps.forEach(function(e){
+    var lab=h(stepLabel(e.x,e.i,lang,e.from,e.to));
+    if(e.tag==='good') good.push(lab+' — '+effectLines(e,lang).slice(0,2).map(h).join('；'));
+    else if(e.tag==='dir'){ good.push(lab+' — '+LL('right direction','方向正確')); imp.push(lab+': '+LL('right direction but too small to change a status. Try a bigger change to the same organism.','方向正確，但幅度不足以改變狀態。可試試在同一種生物上加大幅度。')); }
+    else if(e.tag==='none') imp.push(lab+': '+LL('no clear effect — this step could be used for something else.','沒有明顯影響——可以把這一步用在其他地方。'));
+    else if(e.tag==='mixed') imp.push(lab+': '+LL('helps some organisms but harms others: ','幫到部分生物但傷害其他生物：')+effectLines(e,lang).slice(0,2).map(h).join('；'));
+    else if(e.tag==='bad') imp.push(lab+': '+LL('made the result worse — try undoing it. ','令結果變差——試試撤銷。')+effectLines(e,lang).slice(0,1).map(h).join(''));
+  });
+  var healthyK=SP.filter(function(k){return lvl(k,f[k])===2;});
+  if(healthyK.length) good.push(LL('Healthy after 30 days: ','30 日後健康：')+healthyK.map(function(k){return nm(k,lang);}).join(lang==='zh'?'、':', '));
+  if(!steps.length) imp.push(LL('You made no steps. Use the − / + buttons to change the grassland before running.','你沒有任何操作。運行前請用 − / + 按鈕改變草原。'));
+  if(r.total<best.total) imp.push(LL('A better plan exists (up to '+best.total+' points). Ask the tutor “What should I do next?” for a clue.','還有更好的方案（最高 '+best.total+' 分）。可以問助教「我下一步應該點做？」取得線索。'));
+  SP.forEach(function(k){ var l=lvl(k,f[k]); if(l<2) bad.push('<b>'+nm(k,lang)+'</b> '+rn(f[k])+' ('+t(l?'endangered':'extinct')+'): '+h(causeOf(task,steps,k,lang))); });
+  var li=function(a,empty){ return a.length?'<ul>'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>':'<p class="muted" style="margin:0;font-size:.9rem">'+empty+'</p>'; };
+  // concepts
+  var con=[];
+  if(r.total>=20) con.push(t('fullMarks'));
+  var missingPred=(task.id===1&&f.W<1)||(task.id===2&&f.F<1);
+  if(missingPred||task.id!==3) con.push(LL('<b>Trophic cascade:</b> removing a predator lets its prey boom; the prey then eats too much of the level below. A change at the top ripples down the whole web.','<b>營養級聯：</b>移除捕食者後，獵物數量暴增，再把下一層吃光。食物網頂端的改變會一層層影響到底層。'));
+  if(task.w<1||lvl('G',f.G)<2) con.push(LL('<b>Carrying capacity:</b> an area can only feed a certain number of animals. In a drought the grass grows slowly, so the grassland can support fewer herbivores.','<b>承載量：</b>一個地方只能養活一定數量的動物。乾旱時草長得慢，草原能養活的草食動物便減少。'));
+  if(SP.some(function(k){return lvl(k,f[k])===1;})) con.push(LL('<b>Minimum viable population:</b> a very small population can easily disappear, because few young are born and each loss matters more.','<b>最小可存活族群：</b>數量太少的族群很容易消失，因為出生的少，每一次損失影響都很大。'));
+  if(SP.some(function(k){return f[k]<1;})) con.push(LL('<b>Extinction is permanent:</b> once a species reaches 0 it cannot come back by itself — it can only be brought in from elsewhere.','<b>絕種不可逆：</b>數量變成 0 後不會自己回來，只能由外地重新引入。'));
+  con.push(LL('<b>About 10% of energy</b> passes to the next level; the rest is used for living or lost as heat. That is why there are far fewer wolves and eagles than rabbits, and far more grass than anything else.','<b>只有約 10% 的能量</b>傳到下一個營養級，其餘用於生活或以熱散失。所以狼和鷹比兔少得多，而草的數量最多。'));
+  var whyNot=r.total>=best.total?(r.total>=20?'':'<p>'+LL('You reached the highest score possible in this mission ('+best.total+'). Full marks are impossible here because some damage cannot be fully repaired within the step limit.','你已取得本關最高可得的 '+best.total+' 分。本關無法拿滿分，因為在步數限制內部分傷害無法完全修補。')+'</p>'):'<p>'+LL('You lost '+(20-r.total)+' points; the highest possible here is '+best.total+'.','你失了 '+(20-r.total)+' 分；本關最高可得 '+best.total+' 分。')+'</p>';
+  // compare with last attempt
+  var cmp='';
+  if(st.last){
+    var lf=st.last.final, lsteps=(st.last.steps||[]).map(function(s,i){return stepLabel(s,i,lang);}).join('；')||LL('no steps','沒有操作');
+    cmp='<div class="card tight"><h3>'+t('compare')+'</h3><div class="tblwrap"><table><thead><tr><th></th><th>'+t('lastTime')+'</th><th>'+t('thisTime')+'</th></tr></thead><tbody>'+
+      '<tr><td>'+t('score')+'</td><td>'+st.last.score+'</td><td><b>'+r.total+'</b> '+(r.total>st.last.score?'<span style="color:var(--good)">▲ '+(r.total-st.last.score)+'</span>':r.total<st.last.score?'<span style="color:var(--bad)">▼ '+(st.last.score-r.total)+'</span>':'')+'</td></tr>'+
+      '<tr><td>'+t('steps')+'</td><td>'+h(lsteps)+'</td><td>'+h(steps.map(function(s,i){return stepLabel(s,i,lang);}).join('；')||LL('no steps','沒有操作'))+'</td></tr>'+
+      SP.filter(function(k){ return lf&&(lvl(k,lf[k])!==lvl(k,f[k])||Math.abs(lf[k]-rn(f[k]))>=2); }).map(function(k){ return '<tr><td>'+nm(k,lang)+'</td><td>'+lf[k]+' <small>'+st2(k,lf[k])+'</small></td><td>'+rn(f[k])+' <small>'+st2(k,f[k])+'</small></td></tr>'; }).join('')+
+      '</tbody></table></div></div>';
+  }
+  return '<div class="card"><div class="row"><h2 style="margin:0">'+t('result')+'</h2>'+starsHTML(r.total,true)+'<span class="spacer"></span><span class="pill g">'+t('maxPossible',best.total)+'</span></div>'+
+    '<div class="scorebig"><span class="n">'+r.total+'</span><span class="of">/ 20</span></div>'+
+    '<p class="muted" style="margin:2px 0 0">'+t('health')+' '+r.health+' / 14 · '+t('opPts')+' '+r.op+' / 6</p>'+
+    '<h3 style="margin-top:12px">'+t('formula')+'</h3><div class="formula">'+formula+'</div>'+ded+
+    '<h3 style="margin-top:14px">'+t('stepFb')+'</h3><div class="tblwrap">'+stepTable(task,steps,lang)+'</div>'+
+    '<div class="fb3" style="margin-top:12px"><div class="a"><h3>'+t('goodPts')+'</h3>'+li(good,LL('Nothing yet — try a step that helps the organism in most trouble.','暫時未有——試試幫助最危急的生物。'))+'</div><div class="b"><h3>'+t('improve')+'</h3>'+li(imp,LL('Nothing to improve.','沒有需要改進的地方。'))+'</div><div class="c"><h3>'+t('stillBad')+'</h3>'+li(bad,LL('None — every organism is healthy.','沒有——所有生物都健康。'))+'</div></div>'+
+    '<div class="note green" style="margin-top:12px"><b>'+t('whyNotFull')+'</b>'+whyNot+con.map(function(c){return '<p style="margin:6px 0 0">'+c+'</p>';}).join('')+'</div>'+
+    '<div class="row"><button class="btn ghost" onclick="TS['+task.id+'].steps=[];clearRun(TS['+task.id+']);go(\'task\','+task.id+',true)">'+t('tryAgain')+'</button><button class="btn sun" onclick="'+(task.id<3?'go(\'task\','+(task.id+1)+')':'go(\'lab\')')+'">'+t('nextLevel')+' →</button></div></div>'+cmp;
+}
+function st2(k,v){ return t(['extinct','endangered','healthy'][lvl(k,v)]); }
+
+/* ---------------- LAB ---------------- */
+function viewLab(app,keep){
+  var task=labTask(), pops=curPops(task,LAB.steps), shown=LAB.series&&LAB.upto?LAB.series[LAB.upto]:pops;
+  var opt=function(v,l,sel){ return '<option value="'+v+'"'+(sel===v?' selected':'')+'>'+l+'</option>'; };
+  var html='<div class="card"><div class="row"><h2 style="margin:0">'+t('labTitle')+'</h2><span class="spacer"></span><span class="pill">'+LL('Runs','實驗次數')+': '+S.prog.lab.runs+'</span></div><p style="margin:6px 0 0">'+t('labIntro')+'</p>'+
+    '<div class="row" style="margin-top:10px"><b>'+t('presets')+':</b>'+ANIMALS.map(function(k){ return '<button class="btn ghost sm lockrun" data-rm="'+k+'">'+t('removeX',nm(k,S.lang))+'</button>'; }).join('')+'<button class="btn ghost sm lockrun" id="labReset">'+t('resetLab')+'</button></div>'+
+    '<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="drought" '+(LAB.drought?'checked':'')+'> '+t('drought')+'</label></div></div>';
+  html+='<div class="grid2 wl"><div><div class="board" id="board">'+boardSVG({mode:'task',links:LINKS,decomp:['G','R','H','F','W','E'],full:LAB.full,pops:shown,dead:deadOf(shown)})+'</div>'+controlsMobile(pops)+
+    '<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="fullD" '+(LAB.full?'checked':'')+'> '+t('showDecomp')+'</label></div></div>'+
+    '<div><div class="card tight"><b>'+t('predict')+'</b><div class="row" style="margin-top:6px"><select id="pk">'+opt('','—',LAB.pred.k)+SP.map(function(k){return opt(k,nm(k,S.lang),LAB.pred.k);}).join('')+'</select><select id="pd">'+opt('','—',LAB.pred.d)+opt('inc',t('willInc'),LAB.pred.d)+opt('dec',t('willDec'),LAB.pred.d)+opt('ext',t('willExt'),LAB.pred.d)+opt('same',t('willSame'),LAB.pred.d)+'</select></div>'+
+    (LAB.predRes?'<p class="note '+(LAB.predRes.ok?'green':'red')+'" style="margin:8px 0 0">'+LAB.predRes.html+'</p>':'')+
+    '<div class="row" style="margin-top:10px"><button class="btn ghost sm lockrun" id="undoB" '+(LAB.steps.length?'':'disabled')+'>↶ '+t('undo')+'</button><span class="muted" style="font-size:.85rem">'+LL('Changes made','已改變')+': '+LAB.steps.length+'</span></div>'+
+    '<button class="btn big lockrun" id="runB" style="width:100%;margin-top:10px">▶ '+t('run')+'</button></div>'+
+    '<div class="card tight"><b>'+t('chartTitle')+'</b><div id="chartBox">'+chartSVG(LAB.series,LAB.upto,LAB.hidden)+'</div>'+legendHTML(LAB.hidden)+'</div></div></div>';
+  html+='<div id="labOut">'+(LAB.series&&LAB.upto>=DAYS&&!LAB.running?labSummary(task):'')+'</div>';
+  html+=tutorBox(LAB.chat,S.lang==='zh'?['點解兔會減少？','什麼是分解者？','如果再加 10 隻兔會點？','為何絕種不可逆？']:['Why did the rabbits decrease?','What do decomposers do?','What if I add 10 more rabbits?','Why can extinct species not come back?']);
+  html+='<div id="quizBox"></div>';
+  app.innerHTML=html;
+  var rr=function(){ go('lab',null,true); };
+  $('fullD').onchange=function(){ LAB.full=this.checked; rr(); };
+  $('drought').onchange=function(){ LAB.drought=this.checked; LAB.series=null; LAB.upto=0; rr(); };
+  $('pk').onchange=function(){ LAB.pred.k=this.value; }; $('pd').onchange=function(){ LAB.pred.d=this.value; };
+  bindSteppers(function(k,d){ if(LAB.running) return; var p=curPops(task,LAB.steps); if(d<0&&p[k]<=0){ toast(t('cantMinus')); return; } LAB.steps.push({k:k,d:d}); LAB.series=null; LAB.upto=0; LAB.predRes=null; SFX.click(); rr(); });
+  app.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-rm'); var p=curPops(task,LAB.steps); while(p[k]>0){ LAB.steps.push({k:k,d:-1}); p=curPops(task,LAB.steps); } LAB.series=null; LAB.upto=0; LAB.predRes=null; rr(); }; });
+  $('labReset').onclick=function(){ LAB.steps=[]; LAB.drought=false; LAB.series=null; LAB.upto=0; LAB.predRes=null; rr(); };
+  $('undoB').onclick=function(){ LAB.steps.pop(); LAB.series=null; LAB.upto=0; LAB.predRes=null; rr(); };
+  $('runB').onclick=function(){ runLab(); };
+  bindLegend(LAB);
+  bindTutor(task,LAB,function(){return LAB.steps;},rr);
+  try{ viewQuiz($('quizBox')); }catch(e){ $('quizBox').innerHTML='<div class="card"><p class="muted">Quiz error: '+h(e.message)+'</p></div>'; if(window.console) console.error(e); }
+}
+function runLab(){
+  if(LAB.running) return;
+  var task=labTask(), init=curPops(task,LAB.steps), sim=simulate(init,task.w);
+  animateRun(LAB,sim,function(skipped){
+    var f=sim.final, lab=S.prog.lab; lab.runs++;
+    // prediction check
+    if(LAB.pred.k&&LAB.pred.d){
+      var k=LAB.pred.k, a=init[k], b=f[k], real=b<1?(a<1?'same':'ext'):(b>a*1.1+0.5?'inc':(b<a*0.9-0.5?'dec':'same'));
+      var ok=real===LAB.pred.d || (LAB.pred.d==='dec'&&real==='ext');
+      var word={inc:t('willInc'),dec:t('willDec'),ext:t('willExt'),same:t('willSame')};
+      LAB.predRes={ok:ok,html:(ok?t('predRight'):t('predWrong'))+' '+nm(k,S.lang)+': '+rn(a)+' → '+rn(b)+' ('+word[real]+')'};
+      if(ok){ lab.pred=(lab.pred||0)+1; if(lab.pred>=3) giveBadge('pred'); }
+    }
+    // experiment data for quiz Q4 (an animal removed)
+    var rem=ANIMALS.filter(function(k){ return init[k]<1 && START[k]>0; });
+    if(rem.length){ var s={},e={}; SP.forEach(function(k){ s[k]=rn(init[k]); e[k]=rn(f[k]); }); lab.exp={removed:rem[0],all:rem,start:s,end:e,drought:LAB.drought,date:today()}; }
+    if(lab.runs>=3) giveBadge('sci');
+    save(); if(!skipped && S.view==='lab') go('lab',null,true);
+  });
+}
+function labSummary(task){
+  var s0=LAB.series[0], f=LAB.series[DAYS];
+  return '<div class="card tight"><h3>'+LL('Result after 30 days','30 日後的結果')+'</h3><div class="tblwrap"><table><thead><tr><th>'+LL('Organism','生物')+'</th><th>'+LL('Day 0','第 0 日')+'</th><th>'+LL('Day 30','第 30 日')+'</th><th>'+LL('Status','狀態')+'</th></tr></thead><tbody>'+
+    SP.map(function(k){ var l=lvl(k,f[k]); return '<tr><td>'+nm(k,S.lang)+'</td><td>'+rn(s0[k])+'</td><td>'+rn(f[k])+' '+(f[k]>s0[k]+0.5?'🔼':f[k]<s0[k]-0.5?'🔽':'')+'</td><td><span class="tag '+['t-bad','t-mix','t-good'][l]+'">'+st2(k,f[k])+'</span></td></tr>'; }).join('')+'</tbody></table></div></div>';
+}
+
+/* ================= RESEARCH QUIZ (inside the Lab) ================= */
+var Q2A=[ // [question, options, correct index]  (English only, as required)
+  ['Q2(a) What do producers do with light energy?',['They take in light energy by eating consumers.','They convert light energy into chemical energy (food) by photosynthesis.','They break down dead organisms to release light energy.','They store light energy without changing it.'],1],
+  ['Q2(b) What happens to the energy stored by producers?',['It stays in the producers and is never used.','It goes straight back to the Sun.','It is passed along the food web to support other organisms.','It is only used by decomposers.'],2]
+];
+var QV={draft:null,res:null};
+function quizDraft(){ if(!QV.draft){ var a=S.prog.quiz.ans||{}; QV.draft={q1a:a.q1a||'',q1b:a.q1b||'',q2a:a.q2a==null?-1:a.q2a,q2b:a.q2b==null?-1:a.q2b,q3:a.q3||'',q4k:a.q4k||'',q4:a.q4||''}; } return QV.draft; }
+function has(re,s){ return re.test(s||''); }
+var KW={
+  prod:/producer|plant|grass|autotroph|生產者|植物|草/i,
+  cons:/consumer|animal|herbivore|carnivore|predator|heterotroph|消費者|動物|草食|肉食|捕食者/i,
+  srcE:/energy|能量|能源/i,
+  src:/source|origin|ultimate|provide|supplies|supply|comes? from|starts?|beginning|來源|源頭|源自|最終|提供|起點|根本/i,
+  cause:/because|since|so |so,|therefore|as a result|due to|cause|lead|leads|led|result|without|no longer|因為|所以|由於|導致|令|使|因此|結果|沒有|失去/i,
+  feed:/eat|ate|eaten|prey|predator|food|hunt|feed|fed|consume|starv|graz|吃|捕食|食物|獵物|餓|食/i,
+  inc:/increase|rise|rose|grow|boom|more|explode|multipl|go up|went up|overpopul|增加|上升|增多|暴增|變多|多了|急升|增長/i,
+  dec:/decrease|drop|fall|fell|decline|fewer|less|die|died|dies|extinct|starv|go down|went down|reduce|減少|下降|變少|少了|死|絕種|餓|下跌|銳減/i
+};
+var SPKW={G:/grass|草(?!食)/i,R:/rabbit|bunn|兔/i,H:/grasshopper|insect|locust|蝗蟲|蝗/i,F:/frog|蛙/i,W:/wolf|wolves|狼/i,E:/eagle|hawk|鷹/i,U:/fung|mushroom|decomposer|真菌|蘑菇|分解者/i};
+function q4Truth(k){ var e=S.prog.lab.exp; if(e&&e.removed===k) return {start:e.start,end:e.end,fromExp:true};
+  var init={}; SP.forEach(function(x){init[x]=START[x];}); init[k]=0; var f=finalOf(init,1), s={},en={}; SP.forEach(function(x){ s[x]=rn(init[x]); en[x]=rn(f[x]); }); return {start:s,end:en,fromExp:false}; }
+function q4Effect(text,k){
+  var tr=q4Truth(k), hits=[];
+  // split into clauses; find organism + direction in the same clause
+  String(text||'').split(/[.。;；,，!！?？\n]| and | but |而|但/).forEach(function(c){
+    SP.forEach(function(x){ if(x===k || !SPKW[x].test(c)) return;
+      if(x==='G' && /grasshopper/i.test(c) && !/grass(?!hopper)/i.test(c)) return;
+      var up=KW.inc.test(c), dn=KW.dec.test(c); if(up===dn) return;
+      var a=tr.start[x], b=tr.end[x], real=b>a*1.1+.5?'inc':b<a*.9-.5?'dec':'same';
+      hits.push({k:x,said:up?'inc':'dec',real:real,ok:(up&&real==='inc')||(dn&&real==='dec')}); });
+  });
+  return hits;
+}
+function markQuiz(d){
+  var pts=[];
+  pts.push({q:'Q1',ok:has(/producer|生產者/i,d.q1a)||(has(KW.prod,d.q1a)&&!has(/consumer|消費者/i,d.q1a)),txt:'producers'});
+  pts.push({q:'Q1',ok:has(/consumer|消費者/i,d.q1b)||(has(KW.cons,d.q1b)&&!has(/producer|生產者/i,d.q1b)),txt:'consumers'});
+  pts.push({q:'Q2',ok:d.q2a===Q2A[0][2],txt:'converts light energy to chemical energy'});
+  pts.push({q:'Q2',ok:d.q2b===Q2A[1][2],txt:'which is passed along the food web to support other organisms'});
+  pts.push({q:'Q3',ok:has(KW.srcE,d.q3)&&has(KW.src,d.q3),txt:'(ultimate) source of energy'});
+  var hits=d.q4k?q4Effect(d.q4,d.q4k):[], effOk=hits.some(function(x){return x.ok;});
+  pts.push({q:'Q4',ok:!!d.q4k&&effOk,txt:'effect: a correct change in another organism',hits:hits});
+  pts.push({q:'Q4',ok:!!d.q4k&&effOk&&has(KW.cause,d.q4)&&has(KW.feed,d.q4),txt:'explanation: why it happened (feeding relationship)'});
+  var raw=pts.filter(function(p){return p.ok;}).length;
+  return {pts:pts,raw:raw,scaled:Math.round(raw/7*20)};
+}
+function rankOf(raw){ return raw>=6?2:raw>=3?1:0; }
+function viewQuiz(box){
+  var d=quizDraft(), q=S.prog.quiz, exp=S.prog.lab.exp, unlocked=!!exp, res=QV.res;
+  var raw=res?res.raw:q.raw||0, rk=rankOf(q.raw||0);
+  var mark=function(i){ if(!res) return ''; var p=res.pts[i]; return '<div>'+(p.ok?'✅':'⬜')+' '+h(p.txt)+'</div>'; };
+  var mc=function(qi,key){ return '<div class="mc">'+Q2A[qi][1].map(function(o,i){ return '<label><input type="radio" name="'+key+'" value="'+i+'" '+(d[key]===i?'checked':'')+'> '+String.fromCharCode(65+i)+'. '+h(o)+'</label>'; }).join('')+'</div>'; };
+  var expTbl='';
+  if(exp){ expTbl='<div class="expdata"><b>'+t('yourExp')+':</b> '+LL('removed ','移除了')+'<b>'+nm(exp.removed,S.lang)+'</b>'+(exp.drought?LL(' (with drought)','（乾旱）'):'')+'<div class="tblwrap"><table><thead><tr><th>Organism</th><th>Day 0</th><th>Day 30</th></tr></thead><tbody>'+SP.map(function(k){ var a=exp.start[k],b=exp.end[k]; return '<tr><td>'+INFO[k].en+'</td><td>'+a+'</td><td>'+b+' '+(b>a?'🔼':b<a?'🔽':'')+'</td></tr>'; }).join('')+'</tbody></table></div></div>'; }
+  var html='<div class="card" id="quiz"><div class="row"><h2 style="margin:0">'+t('quizTitle')+'</h2><span class="spacer"></span><span class="pill">'+t('best')+': '+q.best+' / 20</span><span class="pill">'+t('tries')+': '+q.attempts+'</span></div>'+
+    '<p class="muted" style="margin:4px 0 8px;font-size:.88rem">'+t('quizNote')+'</p>'+
+    '<div class="energy" aria-label="'+t('energyBar')+'"><i style="width:'+Math.round((q.raw||0)/7*100)+'%"></i></div><div class="ranks">'+[0,1,2].map(function(i){ return (i===rk&&q.attempts?'<b>':'<span>')+t('rank'+i)+(i===rk&&q.attempts?'</b>':'</span>'); }).join('<span class="muted">›</span>')+'<span class="spacer"></span><span class="muted">'+t('energyBar')+' '+(q.raw||0)+' / 7</span></div>'+
+    '<div class="qcard"><div class="qn">Q1 · 2 marks</div><div class="qt">A food web is a network of interconnected food chains that shows how energy and nutrients flow through an ecosystem. It includes <span class="blank"><input type="text" id="q1a" value="'+h(d.q1a)+'" aria-label="blank 1"></span> and <span class="blank"><input type="text" id="q1b" value="'+h(d.q1b)+'" aria-label="blank 2"></span>.</div>'+(res?'<div class="pts">'+mark(0)+mark(1)+'</div>':'')+'</div>'+
+    '<div class="qcard"><div class="qn">Q2 · 2 marks</div><div class="qt">What is the role of producers in a food web?</div><p style="margin:6px 0 2px;font-weight:600">'+h(Q2A[0][0])+'</p>'+mc(0,'q2a')+'<p style="margin:10px 0 2px;font-weight:600">'+h(Q2A[1][0])+'</p>'+mc(1,'q2b')+(res?'<div class="pts">'+mark(2)+mark(3)+'</div>':'')+'</div>'+
+    '<div class="qcard"><div class="qn">Q3 · 1 mark</div><div class="qt">Why is sunlight important in a food web?</div><textarea id="q3" rows="2">'+h(d.q3)+'</textarea>'+(res?'<div class="pts">'+mark(4)+'</div>':'')+'</div>'+
+    '<div class="qcard"><div class="qn">Q4 · 2 marks</div><div class="qt">What would happen if one of the animals in your food web disappeared? Identify the animal that disappears and write a short paragraph describing the effects.</div>'+
+    (unlocked?expTbl+'<div class="row" style="margin:8px 0"><label for="q4k"><b>Animal that disappears:</b></label><select id="q4k"><option value="">—</option>'+ANIMALS.map(function(k){ return '<option value="'+k+'" '+(d.q4k===k?'selected':'')+'>'+INFO[k].en+'</option>'; }).join('')+'</select></div><textarea id="q4" rows="4">'+h(d.q4)+'</textarea>'+(res?'<div class="pts">'+mark(5)+mark(6)+'</div>':'')
+      :'<div class="lock">🔒 '+t('q4lock')+'</div>')+'</div>'+
+    '<div class="row"><button class="btn big" id="qSub">'+t('submit')+'</button>'+(res?'<span class="pill g">'+t('quizScore',res.raw,res.scaled)+'</span><span class="pill">'+t('rank'+rankOf(res.raw))+'</span>':'')+'</div>'+
+    (res?refAnswers(d,res):'')+'</div>';
+  box.innerHTML=html;
+  var bindT=function(id){ var el=$(id); if(el) el.oninput=function(){ d[id]=this.value; }; };
+  ['q1a','q1b','q3','q4'].forEach(bindT);
+  box.querySelectorAll('input[type=radio]').forEach(function(r){ r.onchange=function(){ d[r.name]=+r.value; }; });
+  var sk=$('q4k'); if(sk) sk.onchange=function(){ d.q4k=this.value; };
+  $('qSub').onclick=function(){
+    if(!unlocked){ d.q4k=''; }
+    var r=markQuiz(d); QV.res=r; q.attempts++; if(r.scaled>=q.best){ q.best=r.scaled; } q.raw=Math.max(q.raw||0,r.raw);
+    q.ans={q1a:d.q1a,q1b:d.q1b,q2a:d.q2a,q2b:d.q2b,q3:d.q3,q4k:d.q4k,q4:d.q4};
+    if(r.raw===7){ giveBadge('eco'); confetti(); SFX.win(); } else SFX.ok();
+    save(); renderHeader(); viewQuiz(box); try{ $('quiz').scrollIntoView({block:'start'}); }catch(e){}
+  };
+}
+function refAnswers(d,res){
+  var k=d.q4k, tr=k?q4Truth(k):null, eff='';
+  if(k&&tr){ var ch=SP.filter(function(x){return x!==k;}).map(function(x){ var a=tr.start[x],b=tr.end[x]; return {x:x,a:a,b:b,r:b>a*1.1+.5?'increased':b<a*.9-.5?'decreased':'stayed about the same'}; }).filter(function(c){return c.r!=='stayed about the same';});
+    eff='<p style="margin:4px 0 0"><b>Q4 ('+INFO[k].en+' removed):</b> '+(ch.length?ch.map(function(c){ return INFO[c.x].en+' '+c.r+' ('+c.a+' → '+c.b+')'; }).join('; ')+'. ':'')+Q4REF[k]+'</p>';
+    var hits=res.pts[5].hits||[]; if(hits.length) eff+='<p class="muted" style="margin:4px 0 0;font-size:.85rem">'+LL('What the marker found in your answer: ','評分程式在你答案中找到：')+hits.map(function(x){ return INFO[x.k].en+' '+(x.said==='inc'?'increase':'decrease')+(x.ok?' ✓':' ✗ (data: '+(x.real==='inc'?'increase':x.real==='dec'?'decrease':'little change')+')'); }).join('; ')+'</p>';
+  } else eff='<p style="margin:4px 0 0"><b>Q4:</b> e.g. If the wolves disappear, the rabbits increase because no predator eats them. Then more grass is eaten, so grasshoppers have less food and decrease.</p>';
+  return '<div class="note plain" style="margin-top:12px"><b>'+t('refAns')+'</b>'+
+    '<p style="margin:4px 0 0"><b>Q1:</b> producers (1); consumers (1).</p>'+
+    '<p style="margin:4px 0 0"><b>Q2:</b> Producers convert light energy to chemical energy (1), which is passed along the food web to support other organisms (1).</p>'+
+    '<p style="margin:4px 0 0"><b>Q3:</b> Sunlight is the (ultimate) source of energy for the food web (1).</p>'+eff+
+    '<p style="margin:4px 0 0"><b>Q4 marking:</b> 1 mark for a correct effect on another organism; 1 mark for explaining it with a feeding relationship (e.g. “because …”).</p></div>';
+}
+var Q4REF={
+  R:'Without rabbits, wolves and eagles lose food, so they decrease; grass is eaten less, so it increases.',
+  H:'Without grasshoppers, frogs lose their only food and decrease; eagles then rely more on rabbits.',
+  F:'Without frogs, grasshoppers have no predator, so they increase and eat more grass; eagles lose part of their food.',
+  W:'Without wolves, rabbits have fewer predators, so they increase and eat more grass; grasshoppers then have less food.',
+  E:'Without eagles, rabbits and frogs are eaten less, so they increase; more rabbits eat more grass.'
+};
+
+/* ================= CERTIFICATE ================= */
+function codeHash(s){ var h1=7; for(var i=0;i<s.length;i++){ h1=(h1*31+s.charCodeAt(i)+((i*13)%7))%1679616; } return ('000'+h1.toString(36).toUpperCase()).slice(-4); }
+function scoreCode(){ var tt=totals(), body=GAME_VERSION+'|'+S.player+'|B'+tt.b+'|T'+tt.t1+'.'+tt.t2+'.'+tt.t3+'|Q'+tt.q+'|'+tt.total+'|'+today(); return body+'|'+codeHash(body+'#lmc'); }
+function checkCode(c){
+  var p=String(c||'').trim().split('|'); if(p.length!==8) return null;
+  var body=p.slice(0,7).join('|'); if(codeHash(body+'#lmc')!==p[7]) return null;
+  var tt=p[3].slice(1).split('.').map(Number), b=+p[2].slice(1), q=+p[4].slice(1), tot=+p[5];
+  if(b+tt[0]+tt[1]+tt[2]+q!==tot) return null;
+  return {name:p[1],b:b,t:tt,q:q,total:tot,date:p[6]};
+}
+var CJK='"PingFang HK","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC","Heiti TC",sans-serif';
+function drawCert(){
+  var c=document.createElement('canvas'); c.width=1400; c.height=990; var x=c.getContext('2d'); if(!x) throw new Error('no canvas');
+  var tt=totals(), aw=award(tt.total), col={gold:'#c9952b',silver:'#8d98a3',bronze:'#b06a3b',merit:'#3f8a51'}[aw];
+  x.fillStyle='#fbf8ef'; x.fillRect(0,0,1400,990);
+  // soft hills
+  x.fillStyle='#e3efd2'; x.beginPath(); x.moveTo(0,860); x.bezierCurveTo(300,800,600,830,800,870); x.bezierCurveTo(1000,905,1200,840,1400,850); x.lineTo(1400,990); x.lineTo(0,990); x.fill();
+  x.fillStyle='#cfe3b6'; x.beginPath(); x.moveTo(0,920); x.bezierCurveTo(400,880,900,930,1400,905); x.lineTo(1400,990); x.lineTo(0,990); x.fill();
+  x.strokeStyle='#2f6b3f'; x.lineWidth=10; x.strokeRect(30,30,1340,930); x.strokeStyle='#c9952b'; x.lineWidth=2; x.strokeRect(50,50,1300,890);
+  x.textAlign='center'; x.fillStyle='#2f6b3f'; x.font='600 30px '+CJK; x.fillText(SCHOOL_NAME,700,120);
+  x.fillStyle='#22302a'; x.font='700 64px Georgia,"Times New Roman",'+CJK; x.fillText('Certificate of Achievement',700,205);
+  x.font='600 34px '+CJK; x.fillStyle='#5b6b5f'; x.fillText('成就證書 · Grassland Food Web Simulator 草原食物網模擬器',700,255);
+  x.font='26px '+CJK; x.fillStyle='#5b6b5f'; x.fillText('This certifies that 茲證明',700,320);
+  x.font='700 66px '+CJK; x.fillStyle='#22302a'; var nmT=S.player; x.fillText(nmT,700,400);
+  x.strokeStyle='#c9952b'; x.lineWidth=2; var w=Math.min(700,Math.max(300,x.measureText(nmT).width+80)); x.beginPath(); x.moveTo(700-w/2,422); x.lineTo(700+w/2,422); x.stroke();
+  x.font='26px '+CJK; x.fillStyle='#5b6b5f'; x.fillText('has completed the S2 food web missions and research quiz 已完成中二食物網任務及研究測驗',700,468);
+  // medal
+  x.save(); x.translate(250,640);
+  x.fillStyle='#d6465b'; x.beginPath(); x.moveTo(-40,10); x.lineTo(-70,140); x.lineTo(-30,118); x.lineTo(-8,150); x.lineTo(10,20); x.fill();
+  x.fillStyle='#2f6b3f'; x.beginPath(); x.moveTo(40,10); x.lineTo(70,140); x.lineTo(30,118); x.lineTo(8,150); x.lineTo(-10,20); x.fill();
+  x.fillStyle=col; x.beginPath(); x.arc(0,0,86,0,Math.PI*2); x.fill(); x.strokeStyle='rgba(255,255,255,.7)'; x.lineWidth=5; x.beginPath(); x.arc(0,0,70,0,Math.PI*2); x.stroke();
+  x.fillStyle='#fff'; x.font='700 52px Georgia,serif'; x.fillText(tt.total,0,10); x.font='600 20px sans-serif'; x.fillText('/ 100',0,40); x.restore();
+  x.textAlign='left'; x.fillStyle=col; x.font='700 46px '+CJK; x.fillText(T[aw][0]+'  '+T[aw][1],390,575);
+  x.fillStyle='#22302a'; x.font='600 26px '+CJK; x.fillText('Total score 總分: '+tt.total+' / 100',390,622);
+  var rows=[['Build the food web 建網',tt.b],['Mission 1 任務 1',tt.t1],['Mission 2 任務 2',tt.t2],['Mission 3 任務 3',tt.t3],['Research quiz 研究測驗',tt.q]];
+  x.font='24px '+CJK; rows.forEach(function(r,i){ var yy=672+i*38, xx=390; x.fillStyle='#5b6b5f'; x.fillText(r[0],xx,yy); x.fillStyle='#22302a'; x.textAlign='right'; x.fillText(r[1]+' / 20',xx+520,yy); x.textAlign='left'; x.strokeStyle='#e4dfcf'; x.lineWidth=1; x.beginPath(); x.moveTo(xx,yy+12); x.lineTo(xx+520,yy+12); x.stroke(); });
+  x.textAlign='right'; x.fillStyle='#5b6b5f'; x.font='24px '+CJK; x.fillText('Date 日期: '+today(),1300,640);
+  x.font='16px monospace'; x.fillText(scoreCode(),1300,905);
+  x.strokeStyle='#22302a'; x.lineWidth=1.5; x.beginPath(); x.moveTo(1040,760); x.lineTo(1300,760); x.stroke(); x.font='20px '+CJK; x.fillText('Science teacher 科學科老師',1300,790);
+  return c;
+}
+function viewCert(app){
+  var tt=totals();
+  app.innerHTML='<div class="card"><div class="row"><h2 style="margin:0">'+t('certTitle')+'</h2><span class="spacer"></span><button class="btn sm" id="dlB">'+t('download')+'</button><button class="btn ghost sm" id="prB">'+t('print')+'</button></div><p class="muted" style="font-size:.86rem;margin:6px 0 0">'+t('awardRule')+'</p><div id="dlMsg"></div><div class="cert-wrap" id="certBox"></div></div>'+
+    '<div class="grid2"><div class="card" id="scoreBox"></div><div class="card lb" id="lbCert"></div></div><div class="card" id="teachBox"></div>';
+  var canvas=null;
+  try{ canvas=drawCert(); var img=document.createElement('img'); img.id='certImg'; img.alt='Certificate'; img.src=canvas.toDataURL('image/png'); $('certBox').appendChild(img); }
+  catch(e){ $('certBox').innerHTML='<p class="note red">'+t('certErr')+'</p>'; if(window.console) console.error(e); }
+  try{
+    var code=scoreCode();
+    $('scoreBox').innerHTML='<h3>'+t('scoresHead')+'</h3><div class="tblwrap"><table><tbody>'+
+      [[t('lvBuildT'),tt.b],[t('t1'),tt.t1],[t('t2'),tt.t2],[t('t3'),tt.t3],[t('quizTitle'),tt.q]].map(function(r){ return '<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b> / 20</td></tr>'; }).join('')+
+      '<tr><td><b>'+t('total')+'</b></td><td><b>'+tt.total+'</b> / 100 · '+t(award(tt.total))+'</td></tr></tbody></table></div>'+
+      '<h3 style="margin-top:12px">'+t('scoreCode')+'</h3><div class="code" id="codeTxt">'+h(code)+'</div><div class="row" style="margin-top:6px"><button class="btn sm" id="cpB">'+t('copy')+'</button><span class="muted" id="cpMsg" style="font-size:.85rem"></span></div>';
+    $('cpB').onclick=function(){
+      var done=function(ok){ $('cpMsg').textContent=ok?t('copied'):t('copyFail'); };
+      try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(function(){done(true);},function(){ done(fallbackCopy()); }); } else done(fallbackCopy()); }catch(e){ done(fallbackCopy()); }
+    };
+  }catch(e){ $('scoreBox').innerHTML='<p class="muted">'+h(e.message)+'</p>'; }
+  try{ $('lbCert').innerHTML=leaderboardHTML(); }catch(e){ $('lbCert').innerHTML='<p class="muted">—</p>'; }
+  try{
+    $('teachBox').innerHTML='<h3>'+t('teacher')+'</h3><div class="row"><input type="text" id="tcIn" style="flex:1;min-width:240px;font-family:monospace" placeholder="FW6|name|B..|T..|Q..|total|date|XXXX"><button class="btn ghost sm" id="tcB">'+t('check')+'</button></div><div id="tcOut" style="margin-top:8px"></div>';
+    $('tcB').onclick=function(){ var r=checkCode($('tcIn').value); $('tcOut').innerHTML=r?'<p class="note green">'+t('codeOk')+': <b>'+h(r.name)+'</b> · '+LL('Build','建網')+' '+r.b+' · '+LL('Missions','任務')+' '+r.t.join(' / ')+' · '+LL('Quiz','測驗')+' '+r.q+' · <b>'+r.total+'</b>/100 · '+h(r.date)+'</p>':'<p class="note red">'+t('codeBad')+'</p>'; };
+  }catch(e){}
+  $('dlB').onclick=function(){
+    var fail=function(){ $('dlMsg').innerHTML='<p class="note">'+t('dlFail')+'</p>'; };
+    try{
+      if(!canvas||!canvas.toBlob){ fail(); return; }
+      canvas.toBlob(function(b){
+        try{ if(!b){ fail(); return; } var u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download='certificate_'+S.player.replace(/[^\w\u3400-\u9fff-]/g,'_')+'.png'; document.body.appendChild(a); a.click(); setTimeout(function(){ try{ URL.revokeObjectURL(u); a.remove(); }catch(e){} },1500); }catch(e){ fail(); }
+      },'image/png');
+    }catch(e){ fail(); }
+  };
+  $('prB').onclick=function(){ try{ window.print(); }catch(e){ $('dlMsg').innerHTML='<p class="note">'+t('dlFail')+'</p>'; } };
+}
+function fallbackCopy(){ try{ var r=document.createRange(), el=$('codeTxt'); r.selectNodeContents(el); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); return document.execCommand&&document.execCommand('copy'); }catch(e){ return false; } }
+
+(function(){
+  document.documentElement.lang=S.lang==='zh'?'zh-HK':'en';
+  var last=Store.get('fw_last','');
+  go('login');
+})();
+</script>
+</body>
+</html>
