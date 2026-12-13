@@ -9,7 +9,7 @@
 
 ## 🔗 立即遊玩
 
-👉 **[https://leowongteacher.github.io/food-web-simulator/food_web_simulator_v5.html](https://leowongteacher.github.io/food-web-simulator/food_web_simulator.html)**
+👉 **[https://leowongteacher.github.io/food-web-simulator/food_web_simulator.html](https://leowongteacher.github.io/food-web-simulator/food_web_simulator.html)**
 
 支援電腦、平板及手機瀏覽器。
 
